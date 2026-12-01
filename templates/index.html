@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>청년 1인 가구 주거비 비교 시뮬레이터 (주요 은행·기금 전세대출 전체 연동)</title>
+  <title>청년 1인 가구 주거비 비교 시뮬레이터 (주요 은행·기금 전세대출 및 매물 희소성 반영)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
@@ -303,6 +303,8 @@
       padding: 16px;
       box-shadow: var(--shadow);
       position: relative;
+      display: flex;
+      flex-direction: column;
     }
 
     .opt-card.best {
@@ -319,6 +321,7 @@
       padding: 2px 8px;
       border-radius: 999px;
       margin-bottom: 6px;
+      align-self: flex-start;
     }
 
     .opt-title {
@@ -348,6 +351,7 @@
       font-size: 12px;
       font-weight: 700;
       margin-bottom: 10px;
+      align-self: flex-start;
     }
 
     .rir-ok { background: #dcfce7; color: #166534; }
@@ -366,15 +370,30 @@
       margin-bottom: 5px;
     }
 
+    .scarcity-toggle {
+      margin-top: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      font-size: 11.5px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
     .warn-box {
       margin-top: 8px;
-      padding: 8px 10px;
+      padding: 9px 10px;
       border-radius: 8px;
-      font-size: 11.5px;
+      font-size: 12px;
       background: var(--danger-soft);
-      color: var(--danger);
+      color: #dc2626;
       border: 1px solid #fecaca;
-      font-weight: 600;
+      font-weight: 700;
+      line-height: 1.45;
     }
 
     .charts-grid {
@@ -488,7 +507,7 @@
   <div class="container">
     <header class="hero">
       <div class="hero-top">
-        <span class="badge">14~15주차 데이터 기반 의사결정 앱 · 기금 및 5대 시중은행 전세대출 전체 연동</span>
+        <span class="badge">14~15주차 데이터 기반 의사결정 앱 · 기금·주요은행 전세대출 및 매물 희소성 반영</span>
         <div class="toggle-group">
           <button id="btnProblem" class="toggle-btn active" type="button">문제 정의</button>
           <button id="btnQuestion" class="toggle-btn" type="button">탐구 질문</button>
@@ -638,7 +657,7 @@
           <h2>발표용 핵심 발견 및 데이터 한계</h2>
           <div id="findingBox" class="insight-box"></div>
           <div id="limitBox" class="limit-box">
-            <strong>데이터 한계 요약:</strong> 국토교통부 실거래가 원자료에는 관리비, 중개보수, 전세보증금 반환보증료, 개별 주택의 근저당·선순위 채권 정보가 포함되지 않습니다. 또한 은행별 금리·한도는 상품 유형·보증기관·우대금리·DSR 및 신용심사에 따라 실제 적용 수치와 차이가 날 수 있으며, 시뮬레이션에는 공시/시장 기준 대표값을 반영했습니다.
+            <strong>데이터 한계 요약:</strong> 국토교통부 실거래가 원자료에는 관리비, 중개보수, 전세보증금 반환보증료, 개별 주택의 근저당·선순위 채권 정보가 포함되지 않습니다. 또한 소형 주택 시장의 전세 매물 감소 현상으로 인해 실거래 표본 또는 네이버 부동산 등 중개 플랫폼상 전세 매물이 희소한 지역에서는 시뮬레이션상 전세가 유리하더라도 실제 계약 선택에 제한이 걸릴 수 있습니다.
           </div>
         </div>
 
@@ -703,7 +722,6 @@
     const QUESTION_TEXT =
       "<strong>탐구 질문:</strong> 청년 1인 가구가 소형 주택 전·월세 계약을 할 때, 실제 지역별 전·월세 거래가와 실제 이용 가능한 전세자금대출 상품(한도·금리)을 반영하면 전세·반전세·월세 중 어느 쪽이 월 실질 주거비 부담을 낮추는가?";
 
-    // 주택도시기금 및 주요 시중은행 전세자금대출 상품 라인업 (단위: 만 원, %)
     const REAL_LOAN_PRODUCTS = [
       {
         id: "youth_buteommok",
@@ -814,6 +832,7 @@
     let selectedLoanId = "youth_buteommok";
     let currentOppRate = 2.95;
     let currentOppLabel = "연 2.95% (정기예금 평균)";
+    let manualJeonseScarce = false; // 네이버 부동산 등 플랫폼 확인 시 전세 매물 부족 수동 체크 상태
 
     const ALL_SUDOGWON_DISTRICTS = [
       { name: "서울특별시 강남구", tier: 1 },
@@ -913,15 +932,25 @@
         return seed / 4294967296;
       };
 
-      const patternKinds = [
+      // 소형 주택 시장의 전세 매물 감소 현실을 반영해 일부 지역은 전세 비중을 낮게 구성
+      const standardPattern = [
         "전세", "전세", "전세", "전세", "전세",
         "반전세", "반전세", "반전세", "반전세", "반전세",
         "월세", "월세", "월세", "월세", "월세", "월세",
         "갱신제외", "갱신제외", "면적초과제외", "결측제외"
       ];
 
-      ALL_SUDOGWON_DISTRICTS.forEach((dist) => {
+      const scarceJeonsePattern = [
+        "전세", "전세",
+        "반전세", "반전세", "반전세", "반전세", "반전세", "반전세",
+        "월세", "월세", "월세", "월세", "월세", "월세", "월세", "월세",
+        "갱신제외", "갱신제외", "면적초과제외", "결측제외"
+      ];
+
+      ALL_SUDOGWON_DISTRICTS.forEach((dist, idx) => {
         const prof = TIER_BASELINES[dist.tier] || TIER_BASELINES[4];
+        const patternKinds = idx % 2 === 1 ? scarceJeonsePattern : standardPattern;
+
         for (let i = 0; i < patternKinds.length; i++) {
           const p = patternKinds[i];
           let areaSqm = Number((21 + rand() * 18).toFixed(1));
@@ -994,12 +1023,16 @@
     let benchmark = {
       jeonseDeposit: 15000,
       jeonseSqm: 33.5,
+      jeonseCount: 0,
       bajeonseDeposit: 4500,
       bajeonseMonthly: 45,
       bajeonseSqm: 29.0,
+      bajeonseCount: 0,
       wolseDeposit: 1000,
       wolseMonthly: 55,
-      wolseSqm: 23.5
+      wolseSqm: 23.5,
+      wolseCount: 0,
+      totalValidCount: 0
     };
 
     function setStatementMode(mode) {
@@ -1095,12 +1128,16 @@
         benchmark = {
           jeonseDeposit: median(jeonseRows.map((r) => r.deposit)) || benchmark.jeonseDeposit,
           jeonseSqm: medianFloat(jeonseRows.map((r) => r.areaSqm)) || benchmark.jeonseSqm,
+          jeonseCount: jeonseRows.length,
           bajeonseDeposit: median(bajeonseRows.map((r) => r.deposit)) || benchmark.bajeonseDeposit,
           bajeonseMonthly: median(bajeonseRows.map((r) => r.monthly)) || benchmark.bajeonseMonthly,
           bajeonseSqm: medianFloat(bajeonseRows.map((r) => r.areaSqm)) || benchmark.bajeonseSqm,
+          bajeonseCount: bajeonseRows.length,
           wolseDeposit: median(wolseRows.map((r) => r.deposit)) || benchmark.wolseDeposit,
           wolseMonthly: median(wolseRows.map((r) => r.monthly)) || benchmark.wolseMonthly,
-          wolseSqm: medianFloat(wolseRows.map((r) => r.areaSqm)) || benchmark.wolseSqm
+          wolseSqm: medianFloat(wolseRows.map((r) => r.areaSqm)) || benchmark.wolseSqm,
+          wolseCount: wolseRows.length,
+          totalValidCount: valid.length
         };
       }
 
@@ -1111,7 +1148,7 @@
       const statusEl = document.getElementById("regionFilterStatus");
       if (hasValid) {
         statusEl.style.color = "var(--accent)";
-        statusEl.textContent = `${filterDesc} → 유효 계약 ${valid.length}건 적용됨`;
+        statusEl.textContent = `${filterDesc} → 유효 계약 ${valid.length}건 (전세 ${jeonseRows.length} · 반전세 ${bajeonseRows.length} · 월세 ${wolseRows.length})`;
       } else {
         statusEl.style.color = "var(--danger)";
         statusEl.textContent = `${filterDesc} → 일치하는 유효 계약이 없어 이전 기준값을 유지합니다.`;
@@ -1501,6 +1538,13 @@
         selectedLoan.effectiveCap
       );
 
+      // 데이터 내 전세 비중이 낮거나(28% 미만) 전세 유효 표본이 적은 경우 또는 수동 플랫폼 부족 체크 시 경고 활성화
+      const jeonseSharePct =
+        benchmark.totalValidCount > 0 ? (benchmark.jeonseCount / benchmark.totalValidCount) * 100 : 0;
+      const autoJeonseScarce =
+        benchmark.jeonseCount <= 4 || jeonseSharePct < 28;
+      const showJeonseScarcityWarn = autoJeonseScarce || manualJeonseScarce;
+
       const options = [
         { key: "jeonse", title: "전세 (대출 활용)", sqm: benchmark.jeonseSqm, ...jeonse },
         { key: "bajeonse", title: "반전세 (보증금+월세)", sqm: benchmark.bajeonseSqm, ...bajeonse },
@@ -1517,10 +1561,27 @@
         return `<span class="rir-pill rir-high">RIR ${rir.toFixed(1)}% (과부담 30% 초과)</span>`;
       };
 
-      document.getElementById("optionCards").innerHTML = options
+      const cardsContainer = document.getElementById("optionCards");
+      cardsContainer.innerHTML = options
         .map((o) => {
           const rir = (o.totalCost / income) * 100;
           const isBest = o.key === best.key;
+
+          let jeonseExtraHtml = "";
+          if (o.key === "jeonse") {
+            jeonseExtraHtml = `
+              <label class="scarcity-toggle">
+                <input type="checkbox" id="manualScarcityCheck" ${manualJeonseScarce ? "checked" : ""} />
+                <span>네이버 부동산 등 확인: 전세 매물 거의 없음</span>
+              </label>
+              ${
+                showJeonseScarcityWarn
+                  ? `<div class="warn-box">이 선택은 매물이 거의 없어서 선택에 제한이 걸릴 수 있다</div>`
+                  : ""
+              }
+            `;
+          }
+
           return `
             <div class="opt-card ${isBest ? "best" : ""}">
               ${isBest ? `<div class="rec-tag">현재 조건 최적 선택</div>` : `<div style="height:22px;"></div>`}
@@ -1540,18 +1601,30 @@
                   ? `<div class="warn-box">선택 대출 한도 초과: 자기자본 ${o.shortfall.toLocaleString()}만 원 추가 필요</div>`
                   : ""
               }
+              ${jeonseExtraHtml}
             </div>`;
         })
         .join("");
+
+      const manualCheckEl = document.getElementById("manualScarcityCheck");
+      if (manualCheckEl) {
+        manualCheckEl.addEventListener("change", (e) => {
+          manualJeonseScarce = e.target.checked;
+          recalc();
+        });
+      }
 
       const scopeLabel = activeRegionQuery ? `"${activeRegionQuery}" 검색 기준` : "수도권 전체 기준";
       const jeonseRir = ((jeonse.totalCost / income) * 100).toFixed(1);
       const wolseRir = ((wolse.totalCost / income) * 100).toFixed(1);
       const gap = Math.abs(jeonse.totalCost - wolse.totalCost);
       const cheaper = jeonse.totalCost <= wolse.totalCost ? "전세" : "월세";
+      const scarcityNote = showJeonseScarcityWarn
+        ? ` 단, 해당 조건은 전세 거래·매물 비중이 낮아 실제 전세 계약 선택에 제한이 걸릴 수 있으므로 <strong>반전세(월 ${bajeonse.totalCost.toLocaleString()}만 원)</strong>와 <strong>월세(월 ${wolse.totalCost.toLocaleString()}만 원)</strong> 비교가 현실적 대안이 됩니다.`
+        : "";
 
       document.getElementById("findingBox").innerHTML =
-        `<strong>발표용 핵심 발견 (${scopeLabel} · ${selectedLoan.name} 적용):</strong> 전세(약 ${toPyeong(benchmark.jeonseSqm)}평)와 월세(약 ${toPyeong(benchmark.wolseSqm)}평)를 비교할 때, 월 소득 ${income.toLocaleString()}만 원·보유 현금 ${cash.toLocaleString()}만 원·적용 금리 ${selectedLoan.rate.toFixed(2)}% 기준 <strong>${best.title}</strong>의 월 실질 주거비가 <strong>${best.totalCost.toLocaleString()}만 원(RIR ${((best.totalCost / income) * 100).toFixed(1)}%)</strong>으로 가장 낮습니다. 전세(RIR ${jeonseRir}%)와 월세(RIR ${wolseRir}%)의 월 실질 주거비 차이는 <strong>${gap.toLocaleString()}만 원</strong>(${cheaper} 유리)입니다.`;
+        `<strong>발표용 핵심 발견 (${scopeLabel} · ${selectedLoan.name} 적용):</strong> 전세(약 ${toPyeong(benchmark.jeonseSqm)}평)와 월세(약 ${toPyeong(benchmark.wolseSqm)}평)를 비교할 때, 월 소득 ${income.toLocaleString()}만 원·보유 현금 ${cash.toLocaleString()}만 원·적용 금리 ${selectedLoan.rate.toFixed(2)}% 기준 <strong>${best.title}</strong>의 월 실질 주거비가 <strong>${best.totalCost.toLocaleString()}만 원(RIR ${((best.totalCost / income) * 100).toFixed(1)}%)</strong>으로 가장 낮습니다. 전세(RIR ${jeonseRir}%)와 월세(RIR ${wolseRir}%)의 월 실질 주거비 차이는 <strong>${gap.toLocaleString()}만 원</strong>(${cheaper} 유리)입니다.${scarcityNote}`;
 
       try {
         renderChartsSafe(jeonse, bajeonse, wolse, income, cash, currentOppRate, selectedLoan);
