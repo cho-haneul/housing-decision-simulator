@@ -1,10 +1,11 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>청년 1인 가구 주거비 비교 시뮬레이터 (주요 은행·기금 전세대출 및 매물 희소성 반영)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="preloaded_data.js"></script>
   <style>
     :root {
       --bg: #f4f7fb;
@@ -501,6 +502,74 @@
       font-weight: 600;
       margin-top: 6px;
     }
+
+    .preloaded-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .preloaded-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+    }
+
+    .file-row label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .file-row span.fname {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .file-meta-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 2px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .file-meta-tag.ref {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
   </style>
 </head>
 <body>
@@ -538,6 +607,7 @@
               <button class="chip-btn" type="button" data-preset-type="income" data-preset-val="338">30~39세 1인가구(338만)</button>
               <button class="chip-btn" type="button" data-preset-type="income" data-preset-val="450">연 5천 초과(450만)</button>
             </div>
+            <div id="incomeRefNote" class="status-note" style="color:var(--muted); font-weight:500;"></div>
           </div>
 
           <div class="control-item">
@@ -615,10 +685,29 @@
           </div>
 
           <div class="control-item" style="border-top:1px dashed var(--line); padding-top:12px;">
-            <label style="font-size:12.5px; font-weight:700; display:block; margin-bottom:5px;">
-              국토부 전월세 실거래가 CSV 업로드 (선택)
+            <div class="preloaded-box" id="preloadedFilesBox" style="display:none;">
+              <div class="preloaded-header">
+                <span>탑재된 실거래·통계 CSV/TXT (8종)</span>
+                <div style="display:flex; gap:4px;">
+                  <button id="selectAllPreloadedBtn" class="chip-btn" type="button">전체 선택</button>
+                  <button id="clearPreloadedBtn" class="chip-btn" type="button">전체 해제</button>
+                </div>
+              </div>
+              <div id="preloadedFileList" class="file-list"></div>
+            </div>
+
+            <label for="csvFileInput" style="font-size:12.5px; font-weight:700; display:block; margin-bottom:5px;">
+              국토부 전월세 실거래가 CSV 업로드 (기존 데이터 교체)
             </label>
             <input type="file" id="csvFileInput" accept=".csv" style="font-size:12px; width:100%;" />
+          </div>
+
+          <div class="control-item" style="border-top:1px dashed var(--line); padding-top:12px;">
+            <label for="appendCsvFileInput" style="font-size:12.5px; font-weight:700; display:block; margin-bottom:5px;">
+              추가할 CSV 파일 넣기 (기존 데이터에 누적 추가 · 다중 선택 가능)
+            </label>
+            <input type="file" id="appendCsvFileInput" accept=".csv" multiple style="font-size:12px; width:100%;" />
+            <div id="appendCsvStatus" class="status-note"></div>
           </div>
 
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -631,6 +720,7 @@
         <div class="card">
           <h2>3. 은행·기금 전세대출 상품 선택</h2>
           <p class="sub">내 소득·현금과 선택 지역의 부족 보증금을 기준으로 상품을 클릭해 비교합니다.</p>
+          <div id="loanRateRefNote" class="status-note" style="margin-top:-6px; margin-bottom:10px; display:none;"></div>
           <div id="shortfallSummaryBox" class="need-summary"></div>
           <div id="loanProductList" class="loan-list"></div>
         </div>
@@ -704,6 +794,22 @@
             </thead>
             <tbody id="sampleTableBody"></tbody>
           </table>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>제출용 원자료 및 계산 검증 로그</span>
+            <div style="display:flex; gap:6px;">
+              <button id="copyAuditLogBtn" class="btn-secondary" type="button">검증 로그 복사</button>
+              <button id="downloadAuditLogBtn" class="btn-primary" type="button">검증 로그(.txt) 내려받기</button>
+            </div>
+          </h2>
+          <p class="sub">현재 선택된 원자료(CSV/TXT)·필터·대출 상품 기준의 전처리 분모와 선택지별 계산 검증식을 실시간으로 기록합니다.</p>
+          <textarea
+            id="submissionLogArea"
+            readonly
+            style="width:100%; height:260px; font-family:ui-monospace, SFMono-Regular, Consolas, monospace; font-size:12px; line-height:1.5; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--surface-alt); color:var(--text); resize:vertical;"
+          ></textarea>
         </div>
       </div>
     </div>
@@ -1095,17 +1201,267 @@
       processCurrentData();
     }
 
+    let selectedPreloadedIds = new Set();
+    let extraUploadedRecords = [];
+
+    function weightedMedian(pairs) {
+      const valid = pairs.filter((p) => p.count > 0 && p.val > 0).sort((a, b) => a.val - b.val);
+      if (!valid.length) return 0;
+      const total = valid.reduce((s, p) => s + p.count, 0);
+      let acc = 0;
+      for (const p of valid) {
+        acc += p.count;
+        if (acc >= total / 2) return p.val;
+      }
+      return valid[valid.length - 1].val;
+    }
+
+    function renderPreloadedFileList() {
+      const pre = window.PRELOADED_DATASETS;
+      const box = document.getElementById("preloadedFilesBox");
+      const listEl = document.getElementById("preloadedFileList");
+      if (!pre || !pre.rentalDatasets || !box || !listEl) return;
+
+      box.style.display = "block";
+      const rentalHtml = pre.rentalDatasets
+        .map((ds) => {
+          const checked = selectedPreloadedIds.has(ds.id) ? "checked" : "";
+          return `
+            <div class="file-row">
+              <label title="${ds.name}">
+                <input type="checkbox" class="preloaded-chk" data-ds-id="${ds.id}" ${checked} />
+                <span class="fname">${ds.name}</span>
+              </label>
+              <span class="file-meta-tag">${ds.validCount.toLocaleString()}건</span>
+            </div>`;
+        })
+        .join("");
+
+      const rateRef = pre.loanRatesRef;
+      const incRef = pre.incomeStatsRef;
+      const refHtml = `
+        ${
+          rateRef
+            ? `<div class="file-row">
+                <label title="${rateRef.fileName}">
+                  <input type="checkbox" checked disabled />
+                  <span class="fname">${rateRef.fileName}</span>
+                </label>
+                <span class="file-meta-tag ref">전세 ${rateRef.jeonseLoanRate ?? "-"}%</span>
+              </div>`
+            : ""
+        }
+        ${
+          incRef
+            ? `<div class="file-row">
+                <label title="${incRef.fileName}">
+                  <input type="checkbox" checked disabled />
+                  <span class="fname">${incRef.fileName}</span>
+                </label>
+                <span class="file-meta-tag ref">소득통계 반영</span>
+              </div>`
+            : ""
+        }
+      `;
+
+      listEl.innerHTML = rentalHtml + refHtml;
+      listEl.querySelectorAll(".preloaded-chk").forEach((chk) => {
+        chk.addEventListener("change", (e) => {
+          const id = e.target.getAttribute("data-ds-id");
+          if (e.target.checked) selectedPreloadedIds.add(id);
+          else selectedPreloadedIds.delete(id);
+          processCurrentData();
+        });
+      });
+    }
+
+    function initPreloadedReferences() {
+      const pre = window.PRELOADED_DATASETS;
+      if (!pre) return;
+
+      pre.rentalDatasets.forEach((ds) => selectedPreloadedIds.add(ds.id));
+      renderPreloadedFileList();
+
+      if (pre.loanRatesRef) {
+        const r = pre.loanRatesRef;
+        const el = document.getElementById("loanRateRefNote");
+        if (el) {
+          el.style.display = "block";
+          el.textContent = `참고(${r.fileName}, ${r.period}): 예금은행 전세자금대출 연 ${r.jeonseLoanRate}% · 가계대출 연 ${r.householdLoanRate}% · 대출평균 연 ${r.avgLoanRate}%`;
+        }
+      }
+
+      if (pre.incomeStatsRef && pre.incomeStatsRef.items) {
+        const one = pre.incomeStatsRef.items.find((x) => x.label === "1인가구");
+        const u29 = pre.incomeStatsRef.items.find((x) => x.label === "29세 이하");
+        const el = document.getElementById("incomeRefNote");
+        if (el && one) {
+          const u29Txt = u29 ? ` · 29세 이하 중앙값 월 ${Math.round(u29.medMonthly)}만` : "";
+          el.textContent = `참고(${pre.incomeStatsRef.fileName}): 1인가구 경상소득 중앙값 월 ${Math.round(one.medMonthly)}만(평균 ${Math.round(one.avgMonthly)}만)${u29Txt}`;
+        }
+      }
+    }
+
     function resetToSudogwonSample() {
+      selectedPreloadedIds.clear();
+      extraUploadedRecords = [];
+      renderPreloadedFileList();
       currentSourceLabel = "수도권 전 지역 샘플(서울 25구 · 경기 전 시구 · 인천 10군구)";
       currentRawRecords = generateAllSudogwonRecords();
       activeRegionQuery = "";
       document.getElementById("regionSearchInput").value = "";
       document.getElementById("regionDropdown").value = "";
+      document.getElementById("csvFileInput").value = "";
+      document.getElementById("appendCsvFileInput").value = "";
+      document.getElementById("appendCsvStatus").textContent = "";
       processCurrentData();
     }
 
     function processCurrentData() {
       const q = activeRegionQuery.toLowerCase();
+      const pre = window.PRELOADED_DATASETS;
+      const usePreloaded = pre && selectedPreloadedIds.size > 0;
+
+      if (usePreloaded) {
+        const activeDatasets = pre.rentalDatasets.filter((ds) => selectedPreloadedIds.has(ds.id));
+        let rawTotal = 0;
+        let validTotal = 0;
+        const jDepPairs = [], jSqmPairs = [];
+        const bDepPairs = [], bMonPairs = [], bSqmPairs = [];
+        const wDepPairs = [], wMonPairs = [], wSqmPairs = [];
+        let jCount = 0, bCount = 0, wCount = 0;
+        const samples = [];
+
+        activeDatasets.forEach((ds) => {
+          rawTotal += ds.rawCount;
+          Object.entries(ds.areas).forEach(([areaName, stats]) => {
+            if (q && !areaName.toLowerCase().includes(q)) return;
+            const j = stats["전세"], b = stats["반전세"], w = stats["월세"];
+            jCount += j.count; bCount += b.count; wCount += w.count;
+            validTotal += j.count + b.count + w.count;
+            if (j.count > 0) {
+              jDepPairs.push({ val: j.medDep, count: j.count });
+              jSqmPairs.push({ val: j.medSqm, count: j.count });
+            }
+            if (b.count > 0) {
+              bDepPairs.push({ val: b.medDep, count: b.count });
+              bMonPairs.push({ val: b.medMon, count: b.count });
+              bSqmPairs.push({ val: b.medSqm, count: b.count });
+            }
+            if (w.count > 0) {
+              wDepPairs.push({ val: w.medDep, count: w.count });
+              wMonPairs.push({ val: w.medMon, count: w.count });
+              wSqmPairs.push({ val: w.medSqm, count: w.count });
+            }
+            if (samples.length < 10 && stats.samples) {
+              samples.push(...stats.samples);
+            }
+          });
+        });
+
+        // 추가 업로드 CSV가 있으면 함께 합산
+        const extraMatched = q
+          ? extraUploadedRecords.filter((r) => String(r.area || "").toLowerCase().includes(q))
+          : extraUploadedRecords;
+        const extraValid = extraMatched.filter(
+          (r) =>
+            r.areaSqm > 0 &&
+            r.areaSqm <= 40 &&
+            r.renewType === "신규" &&
+            r.deposit > 0 &&
+            (r.kind === "전세" ? r.monthly === 0 : r.monthly > 0)
+        );
+        rawTotal += extraUploadedRecords.length;
+        validTotal += extraValid.length;
+        const ej = extraValid.filter((r) => r.kind === "전세");
+        const eb = extraValid.filter((r) => r.kind === "반전세");
+        const ew = extraValid.filter((r) => r.kind === "월세");
+        if (ej.length) {
+          jCount += ej.length;
+          jDepPairs.push({ val: median(ej.map((r) => r.deposit)), count: ej.length });
+          jSqmPairs.push({ val: medianFloat(ej.map((r) => r.areaSqm)), count: ej.length });
+        }
+        if (eb.length) {
+          bCount += eb.length;
+          bDepPairs.push({ val: median(eb.map((r) => r.deposit)), count: eb.length });
+          bMonPairs.push({ val: median(eb.map((r) => r.monthly)), count: eb.length });
+          bSqmPairs.push({ val: medianFloat(eb.map((r) => r.areaSqm)), count: eb.length });
+        }
+        if (ew.length) {
+          wCount += ew.length;
+          wDepPairs.push({ val: median(ew.map((r) => r.deposit)), count: ew.length });
+          wMonPairs.push({ val: median(ew.map((r) => r.monthly)), count: ew.length });
+          wSqmPairs.push({ val: medianFloat(ew.map((r) => r.areaSqm)), count: ew.length });
+        }
+        if (extraValid.length && samples.length < 10) {
+          samples.unshift(...extraValid.slice(0, 5));
+        }
+
+        const hasValid = validTotal > 0;
+        if (hasValid) {
+          benchmark = {
+            jeonseDeposit: weightedMedian(jDepPairs) || benchmark.jeonseDeposit,
+            jeonseSqm: weightedMedian(jSqmPairs) || benchmark.jeonseSqm,
+            jeonseCount: jCount,
+            bajeonseDeposit: weightedMedian(bDepPairs) || benchmark.bajeonseDeposit,
+            bajeonseMonthly: weightedMedian(bMonPairs) || benchmark.bajeonseMonthly,
+            bajeonseSqm: weightedMedian(bSqmPairs) || benchmark.bajeonseSqm,
+            bajeonseCount: bCount,
+            wolseDeposit: weightedMedian(wDepPairs) || benchmark.wolseDeposit,
+            wolseMonthly: weightedMedian(wMonPairs) || benchmark.wolseMonthly,
+            wolseSqm: weightedMedian(wSqmPairs) || benchmark.wolseSqm,
+            wolseCount: wCount,
+            totalValidCount: validTotal
+          };
+        }
+
+        const namesLabel = activeDatasets.map((d) => d.label).join(", ");
+        const filterDesc = activeRegionQuery
+          ? `"${activeRegionQuery}" 검색`
+          : `전체 선택 (${activeDatasets.length}개 실거래 파일)`;
+
+        const statusEl = document.getElementById("regionFilterStatus");
+        if (hasValid) {
+          statusEl.style.color = "var(--accent)";
+          statusEl.textContent = `${filterDesc} → 유효 계약 ${validTotal.toLocaleString()}건 (전세 ${jCount.toLocaleString()} · 반전세 ${bCount.toLocaleString()} · 월세 ${wCount.toLocaleString()})`;
+        } else {
+          statusEl.style.color = "var(--danger)";
+          statusEl.textContent = `${filterDesc} → 일치하는 유효 계약이 없어 이전 기준값을 유지합니다.`;
+        }
+
+        document.getElementById("datasetSummaryText").textContent =
+          `원자료: ${namesLabel}${extraUploadedRecords.length ? ` + 추가 업로드(${extraUploadedRecords.length}건)` : ""} | ${filterDesc} | 필터: 전용 40㎡(약 12.1평) 이하 · 신규 계약`;
+
+        document.getElementById("rawCount").textContent = `${rawTotal.toLocaleString()}건`;
+        document.getElementById("validCount").textContent = `${validTotal.toLocaleString()}건`;
+        document.getElementById("medJeonse").textContent =
+          `${benchmark.jeonseDeposit.toLocaleString()}만 (약 ${toPyeong(benchmark.jeonseSqm)}평)`;
+        document.getElementById("medWolse").textContent =
+          `${benchmark.wolseMonthly}만 / 보증금 ${benchmark.wolseDeposit.toLocaleString()}만 (약 ${toPyeong(benchmark.wolseSqm)}평)`;
+
+        const tbody = document.getElementById("sampleTableBody");
+        const rowsToShow = samples.slice(0, 10);
+        tbody.innerHTML = rowsToShow.length
+          ? rowsToShow
+              .map(
+                (r) => `
+                <tr>
+                  <td>${r.area}</td>
+                  <td>${r.areaSqm}㎡</td>
+                  <td><strong>약 ${toPyeong(r.areaSqm)}평</strong></td>
+                  <td>${r.renewType}</td>
+                  <td>${r.kind}</td>
+                  <td>${r.deposit.toLocaleString()}</td>
+                  <td>${r.monthly.toLocaleString()}</td>
+                </tr>`
+              )
+              .join("")
+          : `<tr><td colspan="7" style="text-align:center; color:#64748b;">"${activeRegionQuery}" 검색 결과가 없습니다.</td></tr>`;
+
+        recalc();
+        return;
+      }
+
       const regionMatched = q
         ? currentRawRecords.filter((r) => String(r.area || "").toLowerCase().includes(q))
         : currentRawRecords;
@@ -1186,59 +1542,102 @@
       recalc();
     }
 
-    function handleCsvUpload(event) {
+    function parseCsvText(text) {
+      const lines = (text || "").split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length < 2) return [];
+      const headers = lines[0].split(",").map((h) => h.trim().replace(/^"|"$/g, ""));
+
+      const findCol = (candidates) =>
+        headers.findIndex((h) => candidates.some((c) => h.includes(c)));
+
+      const idxSido = findCol(["시도", "광역"]);
+      const idxArea = findCol(["시군구", "법정동", "지역", "단지"]);
+      const idxSqm = findCol(["전용면적", "면적"]);
+      const idxRenew = findCol(["계약구분", "갱신"]);
+      const idxKind = findCol(["전월세구분", "구분", "유형"]);
+      const idxDep = findCol(["보증금"]);
+      const idxMon = findCol(["월세"]);
+
+      const parsed = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(",").map((c) => c.trim().replace(/^"|"$/g, "").replace(/,/g, ""));
+        const sidoPart = idxSido >= 0 ? cols[idxSido] : "";
+        const areaPart = idxArea >= 0 ? cols[idxArea] : `행 ${i}`;
+        const fullArea = [sidoPart, areaPart].filter(Boolean).join(" ").trim();
+
+        const areaSqm = parseFloat(cols[idxSqm] ?? "30");
+        const renewType = idxRenew >= 0 ? cols[idxRenew] : "신규";
+        const rawKind = idxKind >= 0 ? cols[idxKind] : "";
+        const deposit = parseFloat(cols[idxDep] ?? "0") || 0;
+        const monthly = parseFloat(cols[idxMon] ?? "0") || 0;
+        let kind = "월세";
+        if (rawKind.includes("전세") && !rawKind.includes("반전세") && monthly === 0) {
+          kind = "전세";
+        } else if (rawKind.includes("반전세") || (deposit > 2000 && monthly > 0)) {
+          kind = "반전세";
+        }
+        parsed.push({
+          area: fullArea || `행 ${i}`,
+          areaSqm: isNaN(areaSqm) ? 0 : areaSqm,
+          renewType: renewType || "신규",
+          kind,
+          deposit,
+          monthly
+        });
+      }
+      return parsed;
+    }
+
+    function readCsvFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve({ name: file.name, rows: parseCsvText(e.target.result || "") });
+        reader.onerror = () => resolve({ name: file.name, rows: [] });
+        reader.readAsText(file);
+      });
+    }
+
+    async function handleCsvUpload(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        const text = e.target.result || "";
-        const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
-        if (lines.length < 2) return;
-        const headers = lines[0].split(",").map((h) => h.trim().replace(/^"|"$/g, ""));
+      const result = await readCsvFile(file);
+      if (!result.rows.length) return;
+      selectedPreloadedIds.clear();
+      extraUploadedRecords = [];
+      renderPreloadedFileList();
+      currentSourceLabel = `업로드 CSV: ${result.name}`;
+      currentRawRecords = result.rows;
+      document.getElementById("appendCsvStatus").textContent = "";
+      processCurrentData();
+    }
 
-        const findCol = (candidates) =>
-          headers.findIndex((h) => candidates.some((c) => h.includes(c)));
+    async function handleAppendCsvUpload(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+      const results = await Promise.all(files.map(readCsvFile));
+      const addedRows = results.flatMap((r) => r.rows);
+      const statusEl = document.getElementById("appendCsvStatus");
 
-        const idxSido = findCol(["시도", "광역"]);
-        const idxArea = findCol(["시군구", "법정동", "지역", "단지"]);
-        const idxSqm = findCol(["전용면적", "면적"]);
-        const idxRenew = findCol(["계약구분", "갱신"]);
-        const idxKind = findCol(["전월세구분", "구분", "유형"]);
-        const idxDep = findCol(["보증금"]);
-        const idxMon = findCol(["월세"]);
+      if (!addedRows.length) {
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = "추가할 수 있는 유효한 CSV 행이 없습니다.";
+        event.target.value = "";
+        return;
+      }
 
-        const parsed = [];
-        for (let i = 1; i < lines.length; i++) {
-          const cols = lines[i].split(",").map((c) => c.trim().replace(/^"|"$/g, "").replace(/,/g, ""));
-          const sidoPart = idxSido >= 0 ? cols[idxSido] : "";
-          const areaPart = idxArea >= 0 ? cols[idxArea] : `행 ${i}`;
-          const fullArea = [sidoPart, areaPart].filter(Boolean).join(" ").trim();
-
-          const areaSqm = parseFloat(cols[idxSqm] ?? "30");
-          const renewType = idxRenew >= 0 ? cols[idxRenew] : "신규";
-          const rawKind = idxKind >= 0 ? cols[idxKind] : "";
-          const deposit = parseFloat(cols[idxDep] ?? "0") || 0;
-          const monthly = parseFloat(cols[idxMon] ?? "0") || 0;
-          let kind = "월세";
-          if (rawKind.includes("전세") && !rawKind.includes("반전세") && monthly === 0) {
-            kind = "전세";
-          } else if (rawKind.includes("반전세") || (deposit > 2000 && monthly > 0)) {
-            kind = "반전세";
-          }
-          parsed.push({
-            area: fullArea || `행 ${i}`,
-            areaSqm: isNaN(areaSqm) ? 0 : areaSqm,
-            renewType: renewType || "신규",
-            kind,
-            deposit,
-            monthly
-          });
-        }
-        currentSourceLabel = `업로드 CSV: ${file.name}`;
-        currentRawRecords = parsed;
-        processCurrentData();
-      };
-      reader.readAsText(file);
+      const fileNames = results.filter((r) => r.rows.length > 0).map((r) => r.name).join(", ");
+      if (selectedPreloadedIds.size > 0) {
+        extraUploadedRecords = extraUploadedRecords.concat(addedRows);
+        statusEl.style.color = "var(--accent)";
+        statusEl.textContent = `${fileNames}에서 ${addedRows.length.toLocaleString()}건 추가됨`;
+      } else {
+        currentRawRecords = currentRawRecords.concat(addedRows);
+        currentSourceLabel = `${currentSourceLabel} + 추가(${fileNames})`;
+        statusEl.style.color = "var(--accent)";
+        statusEl.textContent = `${fileNames}에서 ${addedRows.length.toLocaleString()}건 추가됨 (누적 ${currentRawRecords.length.toLocaleString()}건)`;
+      }
+      event.target.value = "";
+      processCurrentData();
     }
 
     function downloadSampleCsv() {
@@ -1626,11 +2025,70 @@
       document.getElementById("findingBox").innerHTML =
         `<strong>발표용 핵심 발견 (${scopeLabel} · ${selectedLoan.name} 적용):</strong> 전세(약 ${toPyeong(benchmark.jeonseSqm)}평)와 월세(약 ${toPyeong(benchmark.wolseSqm)}평)를 비교할 때, 월 소득 ${income.toLocaleString()}만 원·보유 현금 ${cash.toLocaleString()}만 원·적용 금리 ${selectedLoan.rate.toFixed(2)}% 기준 <strong>${best.title}</strong>의 월 실질 주거비가 <strong>${best.totalCost.toLocaleString()}만 원(RIR ${((best.totalCost / income) * 100).toFixed(1)}%)</strong>으로 가장 낮습니다. 전세(RIR ${jeonseRir}%)와 월세(RIR ${wolseRir}%)의 월 실질 주거비 차이는 <strong>${gap.toLocaleString()}만 원</strong>(${cheaper} 유리)입니다.${scarcityNote}`;
 
+      updateSubmissionLog(income, annualIncome, cash, ageLabelText, selectedLoan, options, best, showJeonseScarcityWarn);
+
       try {
         renderChartsSafe(jeonse, bajeonse, wolse, income, cash, currentOppRate, selectedLoan);
       } catch (err) {
         // 차트 렌더링 오류 시에도 수치·표는 정상 유지
       }
+    }
+
+    function updateSubmissionLog(income, annualIncome, cash, ageLabel, selectedLoan, options, best, scarceWarn) {
+      const logEl = document.getElementById("submissionLogArea");
+      if (!logEl) return;
+
+      const rawText = document.getElementById("rawCount")?.textContent || "-";
+      const validText = document.getElementById("validCount")?.textContent || "-";
+      const summaryText = document.getElementById("datasetSummaryText")?.textContent || "-";
+      const regionScope = activeRegionQuery || "전체(필터 미지정)";
+
+      const pre = window.PRELOADED_DATASETS;
+      const activeFiles = pre && selectedPreloadedIds.size > 0
+        ? pre.rentalDatasets.filter((d) => selectedPreloadedIds.has(d.id)).map((d) => `${d.name} (유효 ${d.validCount.toLocaleString()}건 / 원본 ${d.rawCount.toLocaleString()}건)`)
+        : [currentSourceLabel];
+
+      const lines = [
+        "=== [제출용 원자료 및 계산 검증 로그] ===",
+        `생성 시각: ${new Date().toLocaleString("ko-KR")}`,
+        `검색 지역: ${regionScope}`,
+        `원자료 요약: ${summaryText}`,
+        `적용 파일 목록:`,
+        ...activeFiles.map((f) => `  - ${f}`),
+        `전처리 검증: 원본 행 수 ${rawText} -> 최종 유효 분모(N) ${validText}`,
+        `  · 기준: 전용면적 40㎡(약 12.1평) 이하 · 신규 계약 · 보증금>0 (전세 월세=0 / 월세·반전세 월세>0)`,
+        "",
+        "[1. 사용자 입력 및 대출 조건]",
+        `  - 월 소득(세후): ${income.toLocaleString()}만 원 (연 ${annualIncome.toLocaleString()}만 원)`,
+        `  - 보유 현금: ${cash.toLocaleString()}만 원 | 연령 구분: ${ageLabel}`,
+        `  - 현금 기회비용률: ${currentOppLabel} (${currentOppRate.toFixed(2)}%)`,
+        `  - 선택 대출 상품: ${selectedLoan.name} (${selectedLoan.bank})`,
+        `  - 대출 한도/금리: LTV ${selectedLoan.ltvPct}% · 최대 ${(selectedLoan.effectiveCap / 10000).toFixed(2)}억 · 연 ${selectedLoan.rate.toFixed(2)}% (${selectedLoan.eligible ? "자격 충족" : "자격 미충족: " + selectedLoan.reasons.join(", ")})`,
+        "",
+        "[2. 선택지별 계산 검증 (단위: 만 원/월)]"
+      ];
+
+      options.forEach((o) => {
+        const rir = ((o.totalCost / income) * 100).toFixed(1);
+        const equity = Math.max(0, o.deposit - o.actualLoan);
+        lines.push(
+          `  ▶ ${o.title} [대표면적 ${o.sqm}㎡ / 약 ${toPyeong(o.sqm)}평]`,
+          `     - 기준 보증금: ${o.deposit.toLocaleString()}만 | 상품한도: ${o.maxLoan.toLocaleString()}만 | 실제대출: ${o.actualLoan.toLocaleString()}만` +
+            (o.shortfall > 0 ? ` (한도 초과 부족분 ${o.shortfall.toLocaleString()}만)` : ""),
+          `     - 월 대출이자 = ${o.actualLoan.toLocaleString()} × (${selectedLoan.rate.toFixed(2)}% ÷ 12) ≈ ${o.loanInterest.toLocaleString()}만`,
+          `     - 월 기회비용 = ${equity.toLocaleString()} × (${currentOppRate.toFixed(2)}% ÷ 12) ≈ ${o.oppCost.toLocaleString()}만`,
+          `     - 월 실질 주거비 = 월세(${o.monthlyRent.toLocaleString()}) + 이자(${o.loanInterest.toLocaleString()}) + 기회비용(${o.oppCost.toLocaleString()}) = ${o.totalCost.toLocaleString()}만 (RIR ${rir}%)`
+        );
+      });
+
+      lines.push(
+        "",
+        "[3. 최종 판정 요약]",
+        `  - 최적 선택: ${best.title} (월 ${best.totalCost.toLocaleString()}만 원, RIR ${((best.totalCost / income) * 100).toFixed(1)}%)`,
+        `  - 전세 매물 희소성 경고: ${scarceWarn ? "활성화(전세 표본 비중 28% 미만 또는 표본 4건 이하/수동 체크)" : "미발생"}`
+      );
+
+      logEl.value = lines.join("\n");
     }
 
     document.addEventListener("DOMContentLoaded", function () {
@@ -1680,10 +2138,61 @@
       });
 
       document.getElementById("csvFileInput").addEventListener("change", handleCsvUpload);
+      document.getElementById("appendCsvFileInput").addEventListener("change", handleAppendCsvUpload);
       document.getElementById("resetSampleBtn").addEventListener("click", resetToSudogwonSample);
       document.getElementById("downloadCsvBtn").addEventListener("click", downloadSampleCsv);
 
+      const copyLogBtn = document.getElementById("copyAuditLogBtn");
+      if (copyLogBtn) {
+        copyLogBtn.addEventListener("click", async () => {
+          const txt = document.getElementById("submissionLogArea")?.value || "";
+          if (!txt) return;
+          try {
+            await navigator.clipboard.writeText(txt);
+            const orig = copyLogBtn.textContent;
+            copyLogBtn.textContent = "복사 완료!";
+            setTimeout(() => (copyLogBtn.textContent = orig), 1500);
+          } catch {
+            document.getElementById("submissionLogArea").select();
+            document.execCommand("copy");
+          }
+        });
+      }
+
+      const dlLogBtn = document.getElementById("downloadAuditLogBtn");
+      if (dlLogBtn) {
+        dlLogBtn.addEventListener("click", () => {
+          const txt = document.getElementById("submissionLogArea")?.value || "";
+          const blob = new Blob(["\uFEFF" + txt], { type: "text/plain;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "housing_verification_log.txt";
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+      }
+
+      const selAllBtn = document.getElementById("selectAllPreloadedBtn");
+      const clrAllBtn = document.getElementById("clearPreloadedBtn");
+      if (selAllBtn) {
+        selAllBtn.addEventListener("click", () => {
+          if (!window.PRELOADED_DATASETS) return;
+          window.PRELOADED_DATASETS.rentalDatasets.forEach((d) => selectedPreloadedIds.add(d.id));
+          renderPreloadedFileList();
+          processCurrentData();
+        });
+      }
+      if (clrAllBtn) {
+        clrAllBtn.addEventListener("click", () => {
+          selectedPreloadedIds.clear();
+          renderPreloadedFileList();
+          processCurrentData();
+        });
+      }
+
       populateDistrictSelectors();
+      initPreloadedReferences();
       processCurrentData();
     });
   </script>
