@@ -570,6 +570,51 @@
       color: var(--accent);
       background: var(--accent-soft);
     }
+
+    .platform-links {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .platform-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      flex: 1;
+      min-width: 110px;
+      padding: 6px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+
+    .platform-btn.naver {
+      border-color: #bbf7d0;
+      background: #f0fdf4;
+      color: #15803d;
+    }
+
+    .platform-btn.naver:hover {
+      background: #dcfce7;
+    }
+
+    .platform-btn.zigbang {
+      border-color: #fed7aa;
+      background: #fff7ed;
+      color: #c2410c;
+    }
+
+    .platform-btn.zigbang:hover {
+      background: #ffedd5;
+    }
   </style>
 </head>
 <body>
@@ -682,6 +727,7 @@
               <button class="chip-btn" type="button" data-quick-region="인천광역시">인천 전체</button>
             </div>
             <div id="regionFilterStatus" class="status-note"></div>
+            <div id="regionPlatformLinks" class="platform-links"></div>
           </div>
 
           <div class="control-item" style="border-top:1px dashed var(--line); padding-top:12px;">
@@ -1960,6 +2006,27 @@
         return `<span class="rir-pill rir-high">RIR ${rir.toFixed(1)}% (과부담 30% 초과)</span>`;
       };
 
+      const buildPlatformLinksHtml = (regionQuery) => {
+        const cleanQuery = (regionQuery || "").trim();
+        const naverUrl = cleanQuery
+          ? `https://m.land.naver.com/search/result/${encodeURIComponent(cleanQuery)}#mapFullList`
+          : "https://fin.land.naver.com/";
+        const zigbangUrl = "https://www.zigbang.com/home/oneroom/map";
+        const areaTag = cleanQuery ? `${cleanQuery} ` : "";
+        return `
+          <a class="platform-btn naver" href="${naverUrl}" target="_blank" rel="noopener noreferrer">
+            네이버 부동산 (${areaTag}실매물)
+          </a>
+          <a class="platform-btn zigbang" href="${zigbangUrl}" target="_blank" rel="noopener noreferrer">
+            직방 (원룸·전월세 지도)
+          </a>
+        `;
+      };
+
+      const platformHtml = buildPlatformLinksHtml(activeRegionQuery);
+      const regionLinksEl = document.getElementById("regionPlatformLinks");
+      if (regionLinksEl) regionLinksEl.innerHTML = platformHtml;
+
       const cardsContainer = document.getElementById("optionCards");
       cardsContainer.innerHTML = options
         .map((o) => {
@@ -1973,6 +2040,9 @@
                 <input type="checkbox" id="manualScarcityCheck" ${manualJeonseScarce ? "checked" : ""} />
                 <span>네이버 부동산 등 확인: 전세 매물 거의 없음</span>
               </label>
+              <div class="platform-links">
+                ${platformHtml}
+              </div>
               ${
                 showJeonseScarcityWarn
                   ? `<div class="warn-box">이 선택은 매물이 거의 없어서 선택에 제한이 걸릴 수 있다</div>`
