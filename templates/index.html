@@ -709,6 +709,167 @@
     .platform-btn.naver:hover {
       background: #dcfce7;
     }
+
+    html, body {
+      overflow-x: hidden;
+    }
+
+    .grid-main > *,
+    .charts-grid > *,
+    .option-cards > *,
+    .audit-grid > * {
+      min-width: 0;
+    }
+
+    canvas {
+      max-width: 100% !important;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-top: 12px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 4px;
+    }
+
+    .table-wrap table {
+      margin-top: 0;
+      min-width: 560px;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 12px 10px 40px;
+      }
+
+      header.hero {
+        padding: 15px 14px;
+        margin-bottom: 14px;
+      }
+
+      .hero-top {
+        gap: 8px;
+      }
+
+      .badge {
+        font-size: 10px;
+        line-height: 1.4;
+        white-space: normal;
+      }
+
+      .toggle-group {
+        width: 100%;
+      }
+
+      .toggle-btn {
+        flex: 1;
+        padding: 7px 10px;
+        font-size: 12px;
+      }
+
+      h1 {
+        font-size: 18.5px;
+        line-height: 1.32;
+      }
+
+      .statement-box {
+        font-size: 12.5px;
+        padding: 10px 12px;
+      }
+
+      .card {
+        padding: 14px 12px;
+        margin-bottom: 12px;
+      }
+
+      .card h2 {
+        font-size: 14.5px;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .card.log-console-card h2 > div {
+        width: 100%;
+        display: flex;
+      }
+
+      .card.log-console-card h2 > div button {
+        flex: 1;
+        text-align: center;
+      }
+
+      .control-label {
+        flex-wrap: wrap;
+        gap: 4px;
+        font-size: 12.5px;
+      }
+
+      .search-input,
+      .select-input {
+        font-size: 14px;
+        padding: 8px 10px;
+      }
+
+      .chip-btn {
+        padding: 6px 9px;
+        font-size: 11.5px;
+      }
+
+      .btn-primary,
+      .btn-secondary {
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+
+      .loan-top,
+      .preloaded-header {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .loan-list {
+        max-height: 360px;
+      }
+
+      .opt-card {
+        padding: 14px 12px;
+      }
+
+      .big-cost {
+        font-size: 21px;
+      }
+
+      .kv-row {
+        gap: 8px;
+        font-size: 12px;
+      }
+
+      .audit-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+
+      .audit-stat {
+        padding: 8px 10px;
+      }
+
+      .audit-stat .v {
+        font-size: 13.5px;
+        word-break: keep-all;
+      }
+
+      .platform-btn {
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+
+      #submissionLogArea {
+        height: 220px !important;
+        font-size: 11px !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -935,20 +1096,22 @@
             <li><strong>결측·이상치·반전세 기준:</strong> 전용면적 40㎡ 초과, '갱신' 계약, 보증금 0원 이하 전세 또는 월세 0원 이하 월세 행은 제외. 서울·경기·인천 공통으로 보증금 2,000만 원 초과이면서 월세 &gt; 0인 계약을 '반전세'로 분류.</li>
           </ul>
 
-          <table>
-            <thead>
-              <tr>
-                <th>시·도 / 구·시 단위</th>
-                <th>전용면적(㎡)</th>
-                <th>환산 평수</th>
-                <th>계약구분</th>
-                <th>유형</th>
-                <th>보증금(만 원)</th>
-                <th>월세(만 원)</th>
-              </tr>
-            </thead>
-            <tbody id="sampleTableBody"></tbody>
-          </table>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>시·도 / 구·시 단위</th>
+                  <th>전용면적(㎡)</th>
+                  <th>환산 평수</th>
+                  <th>계약구분</th>
+                  <th>유형</th>
+                  <th>보증금(만 원)</th>
+                  <th>월세(만 원)</th>
+                </tr>
+              </thead>
+              <tbody id="sampleTableBody"></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="card log-console-card">
