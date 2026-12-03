@@ -3,6 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#5b21b6" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="주거비 시뮬레이터" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <title>청년 1인 가구 주거비 비교 시뮬레이터 (주요 은행·기금 전세대출 및 매물 희소성 반영)</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -137,6 +143,17 @@
       background: var(--violet);
       color: #ffffff;
       border-color: var(--violet);
+    }
+
+    .toggle-btn.install-btn {
+      background: var(--violet-soft);
+      color: var(--violet);
+      border-color: var(--violet);
+    }
+
+    .toggle-btn.install-btn:hover {
+      background: var(--violet);
+      color: #ffffff;
     }
 
     h1 {
@@ -880,6 +897,7 @@
         <div class="toggle-group">
           <button id="btnProblem" class="toggle-btn active" type="button">문제 정의</button>
           <button id="btnQuestion" class="toggle-btn" type="button">탐구 질문</button>
+          <button id="btnInstallApp" class="toggle-btn install-btn" type="button">⬇ 앱 다운</button>
         </div>
       </div>
       <h1>전세 · 반전세 · 월세 실질 주거비 및 RIR 비교 시뮬레이터</h1>
@@ -2607,6 +2625,49 @@
       populateDistrictSelectors();
       initPreloadedReferences();
       processCurrentData();
+
+      // PWA 서비스워커 등록 및 앱 다운로드/설치 버튼 연동
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      }
+
+      let deferredInstallPrompt = null;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+      });
+
+      const installBtn = document.getElementById("btnInstallApp");
+      if (installBtn) {
+        installBtn.addEventListener("click", async () => {
+          if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            return;
+          }
+
+          const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+          if (isIos) {
+            alert("iPhone/iPad에서는 Safari 하단 공유 버튼(□↑)을 누른 뒤 '홈 화면에 추가'를 선택하면 앱으로 설치됩니다.");
+            return;
+          }
+
+          // Chrome/Edge 등 설치 프롬프트 미준비 시 오프라인 실행용 단일 HTML 앱 파일 즉시 다운로드
+          const rawHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+          const inlineData = window.PRELOADED_DATASETS
+            ? `<script>window.PRELOADED_DATASETS = ${JSON.stringify(window.PRELOADED_DATASETS)};<\/script>`
+            : "";
+          const standaloneHtml = rawHtml.replace('<script src="preloaded_data.js"><\/script>', inlineData);
+          const blob = new Blob([standaloneHtml], { type: "text/html;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "housing_simulator_app.html";
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+      }
     });
   </script>
 </body>
