@@ -984,7 +984,6 @@
     let selectedLoanId = "youth_buteommok";
     let currentOppRate = 2.95;
     let currentOppLabel = "연 2.95% (정기예금 평균)";
-    let manualJeonseScarce = false; // 네이버 부동산 등 플랫폼 확인 시 전세 매물 부족 수동 체크 상태
 
     const ALL_SUDOGWON_DISTRICTS = [
       { name: "서울특별시 강남구", tier: 1 },
@@ -1983,12 +1982,12 @@
         selectedLoan.effectiveCap
       );
 
-      // 데이터 내 전세 비중이 낮거나(28% 미만) 전세 유효 표본이 적은 경우 또는 수동 플랫폼 부족 체크 시 경고 활성화
+      // 데이터 내 전세 비중이 낮거나(28% 미만) 전세 유효 표본이 적은 경우 경고 활성화
       const jeonseSharePct =
         benchmark.totalValidCount > 0 ? (benchmark.jeonseCount / benchmark.totalValidCount) * 100 : 0;
       const autoJeonseScarce =
         benchmark.jeonseCount <= 4 || jeonseSharePct < 28;
-      const showJeonseScarcityWarn = autoJeonseScarce || manualJeonseScarce;
+      const showJeonseScarcityWarn = autoJeonseScarce;
 
       const options = [
         { key: "jeonse", title: "전세 (대출 활용)", sqm: benchmark.jeonseSqm, ...jeonse },
@@ -2006,50 +2005,42 @@
         return `<span class="rir-pill rir-high">RIR ${rir.toFixed(1)}% (과부담 30% 초과)</span>`;
       };
 
-      const buildPlatformLinksHtml = (regionQuery) => {
+      const KIND_LABELS = { jeonse: "전세", bajeonse: "반전세", wolse: "월세" };
+
+      const buildPlatformLinksHtml = (regionQuery, kindKey) => {
         const cleanQuery = (regionQuery || "").trim();
         const naverUrl = cleanQuery
           ? `https://m.land.naver.com/search/result/${encodeURIComponent(cleanQuery)}#mapFullList`
           : "https://fin.land.naver.com/";
         const zigbangUrl = "https://www.zigbang.com/home/oneroom/map";
         const areaTag = cleanQuery ? `${cleanQuery} ` : "";
+        const kindTag = kindKey ? `${KIND_LABELS[kindKey] || ""} ` : "";
         return `
           <a class="platform-btn naver" href="${naverUrl}" target="_blank" rel="noopener noreferrer">
-            네이버 부동산 (${areaTag}실매물)
+            네이버 부동산 (${areaTag}${kindTag}매물)
           </a>
           <a class="platform-btn zigbang" href="${zigbangUrl}" target="_blank" rel="noopener noreferrer">
-            직방 (원룸·전월세 지도)
+            직방 (${kindTag}지도)
           </a>
         `;
       };
 
-      const platformHtml = buildPlatformLinksHtml(activeRegionQuery);
       const regionLinksEl = document.getElementById("regionPlatformLinks");
-      if (regionLinksEl) regionLinksEl.innerHTML = platformHtml;
+      if (regionLinksEl) regionLinksEl.innerHTML = buildPlatformLinksHtml(activeRegionQuery, "");
 
       const cardsContainer = document.getElementById("optionCards");
       cardsContainer.innerHTML = options
         .map((o) => {
           const rir = (o.totalCost / income) * 100;
           const isBest = o.key === best.key;
-
-          let jeonseExtraHtml = "";
-          if (o.key === "jeonse") {
-            jeonseExtraHtml = `
-              <label class="scarcity-toggle">
-                <input type="checkbox" id="manualScarcityCheck" ${manualJeonseScarce ? "checked" : ""} />
-                <span>네이버 부동산 등 확인: 전세 매물 거의 없음</span>
-              </label>
-              <div class="platform-links">
-                ${platformHtml}
-              </div>
-              ${
-                showJeonseScarcityWarn
-                  ? `<div class="warn-box">이 선택은 매물이 거의 없어서 선택에 제한이 걸릴 수 있다</div>`
-                  : ""
-              }
-            `;
-          }
+          const cardPlatformHtml = `
+            <div class="platform-links">
+              ${buildPlatformLinksHtml(activeRegionQuery, o.key)}
+            </div>`;
+          const jeonseWarnHtml =
+            o.key === "jeonse" && showJeonseScarcityWarn
+              ? `<div class="warn-box">이 선택은 매물이 거의 없어서 선택에 제한이 걸릴 수 있다</div>`
+              : "";
 
           return `
             <div class="opt-card ${isBest ? "best" : ""}">
@@ -2070,18 +2061,11 @@
                   ? `<div class="warn-box">선택 대출 한도 초과: 자기자본 ${o.shortfall.toLocaleString()}만 원 추가 필요</div>`
                   : ""
               }
-              ${jeonseExtraHtml}
+              ${cardPlatformHtml}
+              ${jeonseWarnHtml}
             </div>`;
         })
         .join("");
-
-      const manualCheckEl = document.getElementById("manualScarcityCheck");
-      if (manualCheckEl) {
-        manualCheckEl.addEventListener("change", (e) => {
-          manualJeonseScarce = e.target.checked;
-          recalc();
-        });
-      }
 
       const scopeLabel = activeRegionQuery ? `"${activeRegionQuery}" 검색 기준` : "수도권 전체 기준";
       const jeonseRir = ((jeonse.totalCost / income) * 100).toFixed(1);
