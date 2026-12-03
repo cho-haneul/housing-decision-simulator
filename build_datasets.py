@@ -8,29 +8,104 @@ DOWNLOADS = pathlib.Path(r"c:\Users\82105\OneDrive\바탕 화면\Downloads")
 OUT_PATH = pathlib.Path(r"c:\Users\82105\Desktop\housing_app\preloaded_data.js")
 
 RENTAL_FILES = [
+    # 서울 (4종: 아파트는 기존 2026 유지 + 오피스텔/연립다세대/단독다가구 신규 추가)
     {
-        "id": "seoul_2026",
-        "name": "서울특별시_전월세_실거래가_2026.csv",
-        "label": "서울특별시 아파트 전월세 (2026.01~12)",
-        "type": "molit_apt",
+        "id": "seoul_apt_2026",
+        "name": "서울_아파트(전월세)_실거래가_2026.csv",
+        "label": "서울 아파트 (2026)",
+        "type": "molit",
         "encoding": "cp949",
         "path": DOWNLOADS / "아파트(전월세)_실거래가_20261203222407.csv",
     },
     {
-        "id": "gyeonggi_2026",
-        "name": "경기도_전월세_실거래가_2026.csv",
-        "label": "경기도 아파트 전월세 (2026.01~12)",
-        "type": "molit_apt",
+        "id": "seoul_opst_2026",
+        "name": "서울_오피스텔(전월세)_실거래가_2026.csv",
+        "label": "서울 오피스텔 (25.12~26.12)",
+        "type": "molit",
         "encoding": "cp949",
-        "path": DOWNLOADS / "아파트(전월세)_실거래가_20261203222344.csv",
+        "path": DOWNLOADS / "서울_오피스텔(전월세)_실거래가_20261203220941.csv",
     },
     {
-        "id": "incheon_2026",
-        "name": "인천광역시_전월세_실거래가_2026.csv",
-        "label": "인천광역시 아파트 전월세 (2026.01~12)",
-        "type": "molit_apt",
+        "id": "seoul_villa_2026",
+        "name": "서울_연립다세대(전월세)_실거래가_2026.csv",
+        "label": "서울 연립다세대 (25.12~26.12)",
+        "type": "molit",
         "encoding": "cp949",
-        "path": DOWNLOADS / "아파트(전월세)_실거래가_20261203222317.csv",
+        "path": DOWNLOADS / "서울_연립다세대(전월세)_실거래가_20261203220848.csv",
+    },
+    {
+        "id": "seoul_house_2026",
+        "name": "서울_단독다가구(전월세)_실거래가_2026.csv",
+        "label": "서울 단독다가구 (25.12~26.12)",
+        "type": "molit",
+        "encoding": "cp949",
+        "path": DOWNLOADS / "서울_단독다가구(전월세)_실거래가_20261203220915.csv",
+    },
+    # 경기 (4종: 아파트는 신규 파일 우선 대체 + 오피스텔/연립다세대/단독다가구 신규 추가)
+    {
+        "id": "gyeonggi_apt_2026",
+        "name": "경기_아파트(전월세)_실거래가_2026.csv",
+        "label": "경기 아파트 (25.12~26.12)",
+        "type": "molit",
+        "encoding": "cp949",
+        "path": DOWNLOADS / "경기_아파트(전월세)_실거래가_20261203221118.csv",
+    },
+    {
+        "id": "gyeonggi_opst_2026",
+        "name": "경기_오피스텔(전월세)_실거래가_2026.csv",
+        "label": "경기 오피스텔 (25.12~26.12)",
+        "type": "molit",
+        "encoding": "cp949",
+        "path": DOWNLOADS / "경기_오피스텔(전월세)_실거래가_20261203220439.csv",
+    },
+    {
+        "id": "gyeonggi_villa_2026",
+        "name": "경기_연립다세대(전월세)_실거래가_2026.csv",
+        "label": "경기 연립다세대 (25.12~26.12)",
+        "type": "molit",
+        "encoding": "cp949",
+        "path": DOWNLOADS / "경기_연립다세대(전월세)_실거래가_20261203220637.csv",
+    },
+    {
+        "id": "gyeonggi_house_2026",
+        "name": "경기_단독다가구(전월세)_실거래가_2026.csv",
+        "label": "경기 단독다가구 (25.12~26.12)",
+        "type": "molit",
+        "encoding": "cp949",
+        "path": DOWNLOADS / "경기_단독다가구(전월세)_실거래가_20261203220548.csv",
+    },
+    # 인천 (4종: 아파트는 신규 파일 우선 대체 + 오피스텔/연립다세대/단독다가구 신규 추가)
+    {
+        "id": "incheon_apt_2026",
+        "name": "인천_아파트(전월세)_실거래가_2026.csv",
+        "label": "인천 아파트 (25.12~26.12)",
+        "type": "molit",
+        "encoding": "cp949",
+        "path": DOWNLOADS / "인천_아파트(전월세)_실거래가_20261203221044.csv",
+    },
+    {
+        "id": "incheon_opst_2026",
+        "name": "인천_오피스텔(전월세)_실거래가_2026.csv",
+        "label": "인천 오피스텔 (25.12~26.12)",
+        "type": "molit",
+        "encoding": "cp949",
+        "path": DOWNLOADS / "인천_오피스텔(전월세)_실거래가_20261203220810.csv",
+    },
+    {
+        "id": "incheon_villa_2026",
+        "name": "인천_연립다세대(전월세)_실거래가_2026.csv",
+        "label": "인천 연립다세대 (25.12~26.12)",
+        "type": "molit",
+        "encoding": "cp949",
+        "path": DOWNLOADS / "인천_연립다세대(전월세)_실거래가_20261203220719.csv",
+    },
+    {
+        "id": "incheon_house_2026",
+        "name": "인천_단독다가구(전월세)_실거래가_2026.csv",
+        "label": "인천 단독다가구 (25.12~26.12)",
+        "type": "molit",
+        "encoding": "cp949",
+        "path": DOWNLOADS / "인천_단독다가구(전월세)_실거래가_20261203220748.csv",
     },
 ]
 
@@ -74,117 +149,66 @@ def process_rental_file(spec):
     raw_count = 0
     valid_count = 0
 
-    # area -> kind -> list of (dep, mon, sqm)
     buckets = defaultdict(lambda: {"전세": [], "반전세": [], "월세": []})
     samples_by_area = defaultdict(list)
 
     with open(fp, "r", encoding=enc, errors="replace") as f:
         reader = csv.reader(f)
-        if spec["type"] == "seoul":
-            header = next(reader)
-            idx_gu = header.index("자치구명")
-            idx_kind = header.index("전월세구분")
-            idx_sqm = header.index("임대면적")
-            idx_dep = header.index("보증금(만원)")
-            idx_mon = header.index("임대료(만원)")
-            idx_ren = header.index("신규계약구분")
+        header = None
+        for row in reader:
+            if row and "시군구" in row and ("전용면적(㎡)" in row or "계약면적(㎡)" in row):
+                header = row
+                break
+        if not header:
+            raise RuntimeError(f"Header not found in {fp}")
 
-            for row in reader:
-                raw_count += 1
-                if len(row) <= idx_ren:
-                    continue
-                try:
-                    sqm = float(row[idx_sqm])
-                    dep = float(row[idx_dep].replace(",", "") or 0)
-                    mon = float(row[idx_mon].replace(",", "") or 0)
-                except ValueError:
-                    continue
+        idx_area = header.index("시군구")
+        idx_kind = header.index("전월세구분")
+        idx_sqm = header.index("전용면적(㎡)") if "전용면적(㎡)" in header else header.index("계약면적(㎡)")
+        idx_dep = header.index("보증금(만원)")
+        idx_mon = header.index("월세금(만원)")
+        idx_ren = header.index("계약구분") if "계약구분" in header else -1
 
-                ren = row[idx_ren].strip()
-                if ren and ren != "신규":
-                    continue
-                if not (0 < sqm <= 40 and dep > 0):
-                    continue
+        for row in reader:
+            raw_count += 1
+            if len(row) <= max(idx_area, idx_kind, idx_sqm, idx_dep, idx_mon, idx_ren):
+                continue
+            try:
+                sqm = float(row[idx_sqm])
+                dep = float(row[idx_dep].replace(",", "") or 0)
+                mon = float(row[idx_mon].replace(",", "") or 0)
+            except ValueError:
+                continue
 
-                raw_kind = row[idx_kind].strip()
-                if "전세" in raw_kind and "반전세" not in raw_kind:
-                    if mon != 0:
-                        continue
-                else:
-                    if mon <= 0:
-                        continue
-
-                kind = classify_kind(raw_kind, dep, mon)
-                gu = row[idx_gu].strip()
-                area = f"서울특별시 {gu}" if gu and not gu.startswith("서울") else (gu or "서울특별시")
-
-                valid_count += 1
-                buckets[area][kind].append((dep, mon, sqm))
-                if len(samples_by_area[area]) < 6:
-                    samples_by_area[area].append({
-                        "area": area,
-                        "areaSqm": round(sqm, 1),
-                        "renewType": "신규",
-                        "kind": kind,
-                        "deposit": round(dep),
-                        "monthly": round(mon),
-                    })
-
-        elif spec["type"] == "molit_apt":
-            header = None
-            for row in reader:
-                if row and "시군구" in row and "전용면적(㎡)" in row:
-                    header = row
-                    break
-            if not header:
-                raise RuntimeError(f"Header not found in {fp}")
-
-            idx_area = header.index("시군구")
-            idx_kind = header.index("전월세구분")
-            idx_sqm = header.index("전용면적(㎡)")
-            idx_dep = header.index("보증금(만원)")
-            idx_mon = header.index("월세금(만원)")
-            idx_ren = header.index("계약구분")
-
-            for row in reader:
-                raw_count += 1
-                if len(row) <= idx_ren:
-                    continue
-                try:
-                    sqm = float(row[idx_sqm])
-                    dep = float(row[idx_dep].replace(",", "") or 0)
-                    mon = float(row[idx_mon].replace(",", "") or 0)
-                except ValueError:
-                    continue
-
+            if idx_ren >= 0:
                 ren = row[idx_ren].strip()
                 if ren != "신규":
                     continue
-                if not (0 < sqm <= 40 and dep > 0):
+            if not (0 < sqm <= 40 and dep > 0):
+                continue
+
+            raw_kind = row[idx_kind].strip()
+            if "전세" in raw_kind and "반전세" not in raw_kind:
+                if mon != 0:
+                    continue
+            else:
+                if mon <= 0:
                     continue
 
-                raw_kind = row[idx_kind].strip()
-                if "전세" in raw_kind and "반전세" not in raw_kind:
-                    if mon != 0:
-                        continue
-                else:
-                    if mon <= 0:
-                        continue
+            kind = classify_kind(raw_kind, dep, mon)
+            area = normalize_area(row[idx_area])
 
-                kind = classify_kind(raw_kind, dep, mon)
-                area = normalize_area(row[idx_area])
-
-                valid_count += 1
-                buckets[area][kind].append((dep, mon, sqm))
-                if len(samples_by_area[area]) < 6:
-                    samples_by_area[area].append({
-                        "area": area,
-                        "areaSqm": round(sqm, 1),
-                        "renewType": "신규",
-                        "kind": kind,
-                        "deposit": round(dep),
-                        "monthly": round(mon),
-                    })
+            valid_count += 1
+            buckets[area][kind].append((dep, mon, sqm))
+            if len(samples_by_area[area]) < 4:
+                samples_by_area[area].append({
+                    "area": area,
+                    "areaSqm": round(sqm, 1),
+                    "renewType": "신규",
+                    "kind": kind,
+                    "deposit": round(dep),
+                    "monthly": round(mon),
+                })
 
     areas_out = {}
     for area, kind_map in sorted(buckets.items()):
@@ -209,18 +233,16 @@ def process_rental_file(spec):
 def process_loan_rates():
     fp = DOWNLOADS / "예금은행 대출금리(신규취급액 기준)_01145154.csv"
     rates = {}
-    latest_period = ""
     with open(fp, "r", encoding="utf-8-sig") as f:
         reader = csv.reader(f)
         header = next(reader)
-        latest_period = header[-1].strip()
+        rates["period"] = header[-1].strip()
         for row in reader:
             if len(row) < 5:
                 continue
             item = row[1].strip()
-            val_str = row[-1].strip()
             try:
-                val = float(val_str)
+                val = float(row[-1].strip())
             except ValueError:
                 continue
             if "전세자금대출" in item:
@@ -231,7 +253,31 @@ def process_loan_rates():
                 rates["householdLoanRate"] = val
             elif item == "주택담보대출":
                 rates["mortgageRate"] = val
-    rates["period"] = latest_period
+    rates["fileName"] = fp.name
+    return rates
+
+
+def process_deposit_rates():
+    fp = DOWNLOADS / "예금은행 수신금리(신규취급액 기준)_03221256.csv"
+    rates = {}
+    with open(fp, "r", encoding="utf-8-sig") as f:
+        reader = csv.reader(f)
+        header = next(reader)
+        rates["period"] = header[-1].strip()
+        for row in reader:
+            if len(row) < 5:
+                continue
+            item = row[1].strip()
+            try:
+                val = float(row[-1].strip())
+            except ValueError:
+                continue
+            if item == "저축성수신":
+                rates["savingsDepositRate"] = val
+            elif item == "정기예금":
+                rates["timeDepositRate"] = val
+            elif item == "정기예금(1년)":
+                rates["timeDeposit1YrRate"] = val
     rates["fileName"] = fp.name
     return rates
 
@@ -267,15 +313,46 @@ def process_household_income():
     return income_stats
 
 
+def process_conversion_rates():
+    specs = [
+        ("종합주택", "지역별 전월세 전환율_종합주택 (2).csv"),
+        ("아파트", "지역별 전월세 전환율_아파트.csv"),
+        ("연립·다세대", "지역별 전월세 전환율_연립_다세대.csv"),
+        ("단독주택", "지역별 전월세 전환율_단독주택.csv"),
+    ]
+    result = {"period": "", "types": []}
+    for label, fname in specs:
+        fp = DOWNLOADS / fname
+        entry = {"label": label, "fileName": fname, "regions": {}}
+        with open(fp, "r", encoding="cp949", errors="replace") as f:
+            rows = list(csv.reader(f))
+            if not rows:
+                continue
+            period = rows[0][-1].strip()
+            if not result["period"]:
+                result["period"] = period
+            for row in rows[1:]:
+                if len(row) < 3:
+                    continue
+                reg = row[1].strip()
+                sub = row[2].strip() if len(row) > 2 else ""
+                if reg in ("수도권", "서울", "경기", "인천") and (sub == reg or not sub or sub[0].isdigit()):
+                    try:
+                        entry["regions"][reg] = float(row[-1].strip())
+                    except ValueError:
+                        pass
+        result["types"].append(entry)
+    return result
+
+
 def main():
     datasets = [process_rental_file(spec) for spec in RENTAL_FILES]
-    loan_rates = process_loan_rates()
-    income_stats = process_household_income()
-
     payload = {
         "rentalDatasets": datasets,
-        "loanRatesRef": loan_rates,
-        "incomeStatsRef": income_stats,
+        "loanRatesRef": process_loan_rates(),
+        "depositRatesRef": process_deposit_rates(),
+        "incomeStatsRef": process_household_income(),
+        "conversionRatesRef": process_conversion_rates(),
     }
     OUT_PATH.write_text(
         "window.PRELOADED_DATASETS = " + json.dumps(payload, ensure_ascii=False) + ";\n",

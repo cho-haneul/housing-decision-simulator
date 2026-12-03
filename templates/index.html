@@ -786,6 +786,7 @@
               <button class="chip-btn opp-btn" type="button" data-opp="3.50" data-opp-label="연 3.50% (국채·CMA 수익률)">CMA·채권(3.50%)</button>
               <button class="chip-btn opp-btn" type="button" data-opp="0.00" data-opp-label="연 0.00% (기회비용 미반영)">미반영(0%)</button>
             </div>
+            <div id="oppRefNote" class="status-note" style="color:var(--muted); font-weight:500;"></div>
           </div>
 
           <div class="control-item" style="margin-bottom:0; border-top:1px dashed var(--line); padding-top:12px;">
@@ -841,7 +842,7 @@
           <div class="control-item" style="border-top:1px dashed var(--line); padding-top:12px;">
             <div class="preloaded-box" id="preloadedFilesBox" style="display:none;">
               <div class="preloaded-header">
-                <span>탑재된 2026 실거래·통계 CSV (5종)</span>
+                <span>탑재된 2026 실거래·통계 CSV (19종)</span>
                 <div style="display:flex; gap:4px;">
                   <button id="selectAllPreloadedBtn" class="chip-btn" type="button">전체 선택</button>
                   <button id="clearPreloadedBtn" class="chip-btn" type="button">전체 해제</button>
@@ -1391,7 +1392,24 @@
         .join("");
 
       const rateRef = pre.loanRatesRef;
+      const depRef = pre.depositRatesRef;
       const incRef = pre.incomeStatsRef;
+      const convRef = pre.conversionRatesRef;
+      const convRowsHtml = convRef && convRef.types
+        ? convRef.types
+            .map((t) => {
+              const capVal = t.regions["수도권"] ?? "-";
+              return `<div class="file-row">
+                <label title="${t.fileName}">
+                  <input type="checkbox" checked disabled />
+                  <span class="fname">${t.fileName}</span>
+                </label>
+                <span class="file-meta-tag ref">수도권 ${capVal}%</span>
+              </div>`;
+            })
+            .join("")
+        : "";
+
       const refHtml = `
         ${
           rateRef
@@ -1400,7 +1418,18 @@
                   <input type="checkbox" checked disabled />
                   <span class="fname">${rateRef.fileName}</span>
                 </label>
-                <span class="file-meta-tag ref">전세 ${rateRef.jeonseLoanRate ?? "-"}%</span>
+                <span class="file-meta-tag ref">전세대출 ${rateRef.jeonseLoanRate ?? "-"}%</span>
+              </div>`
+            : ""
+        }
+        ${
+          depRef
+            ? `<div class="file-row">
+                <label title="${depRef.fileName}">
+                  <input type="checkbox" checked disabled />
+                  <span class="fname">${depRef.fileName}</span>
+                </label>
+                <span class="file-meta-tag ref">정기예금 ${depRef.timeDepositRate ?? "-"}%</span>
               </div>`
             : ""
         }
@@ -1415,6 +1444,7 @@
               </div>`
             : ""
         }
+        ${convRowsHtml}
       `;
 
       listEl.innerHTML = rentalHtml + refHtml;
@@ -1437,10 +1467,24 @@
 
       if (pre.loanRatesRef) {
         const r = pre.loanRatesRef;
+        const conv = pre.conversionRatesRef && pre.conversionRatesRef.types
+          ? pre.conversionRatesRef.types.find((t) => t.label === "종합주택")
+          : null;
+        const convTxt = conv
+          ? ` | 전월세 전환율(${pre.conversionRatesRef.period}): 수도권 ${conv.regions["수도권"]}% · 서울 ${conv.regions["서울"]}% · 경기 ${conv.regions["경기"]}% · 인천 ${conv.regions["인천"]}%`
+          : "";
         const el = document.getElementById("loanRateRefNote");
         if (el) {
           el.style.display = "block";
-          el.textContent = `참고(${r.fileName}, ${r.period}): 예금은행 전세자금대출 연 ${r.jeonseLoanRate}% · 가계대출 연 ${r.householdLoanRate}% · 대출평균 연 ${r.avgLoanRate}%`;
+          el.textContent = `참고(${r.period}): 예금은행 전세자금대출 연 ${r.jeonseLoanRate}% · 가계대출 연 ${r.householdLoanRate}%${convTxt}`;
+        }
+      }
+
+      if (pre.depositRatesRef) {
+        const d = pre.depositRatesRef;
+        const el = document.getElementById("oppRefNote");
+        if (el) {
+          el.textContent = `참고(${d.fileName}, ${d.period}): 예금은행 정기예금 연 ${d.timeDepositRate}% · 1년 정기예금 연 ${d.timeDeposit1YrRate}% · 저축성수신 연 ${d.savingsDepositRate}%`;
         }
       }
 
