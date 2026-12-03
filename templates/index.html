@@ -705,16 +705,6 @@
     .platform-btn.naver:hover {
       background: #dcfce7;
     }
-
-    .platform-btn.zigbang {
-      border-color: #fdba74;
-      background: #fff7ed;
-      color: #c2410c;
-    }
-
-    .platform-btn.zigbang:hover {
-      background: #ffedd5;
-    }
   </style>
 </head>
 <body>
@@ -2143,15 +2133,11 @@
         const center = encodeNaverCenter(coords.lat, coords.lng);
         const tradeCode = NAVER_TRADE_CODES[kindKey] || "B1-B2";
         const naverUrl = `https://fin.land.naver.com/map?center=${center}&tradeTypes=${tradeCode}&zoom=${coords.zoom}`;
-        const zigbangUrl = `https://www.zigbang.com/home/oneroom/map?search_keyword=${encodeURIComponent(coords.shortName)}`;
         const areaTag = cleanQuery ? `${coords.shortName} ` : "";
         const kindTag = kindKey ? `${KIND_LABELS[kindKey] || ""} ` : "";
         return `
           <a class="platform-btn naver" href="${naverUrl}" target="_blank" rel="noopener noreferrer">
             네이버 부동산 (${areaTag}${kindTag}매물)
-          </a>
-          <a class="platform-btn zigbang" href="${zigbangUrl}" target="_blank" rel="noopener noreferrer" data-zigbang-region="${coords.shortName}">
-            직방 (${areaTag}${kindTag}지도)
           </a>
         `;
       };
