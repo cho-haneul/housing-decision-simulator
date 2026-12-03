@@ -500,6 +500,20 @@
       line-height: 1.45;
     }
 
+    .no-stock-warn {
+      margin-top: 10px;
+      padding: 12px 10px;
+      border-radius: 4px;
+      font-size: 22px;
+      font-weight: 800;
+      color: #b91c1c;
+      background: #fee2e2;
+      border: 2px solid #fca5a5;
+      text-align: center;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+    }
+
     .charts-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1730,8 +1744,31 @@
           const id = e.target.getAttribute("data-ds-id");
           if (e.target.checked) selectedPreloadedIds.add(id);
           else selectedPreloadedIds.delete(id);
+          syncHousingTypeChips();
           processCurrentData();
         });
+      });
+      syncHousingTypeChips();
+    }
+
+    function syncHousingTypeChips() {
+      const pre = window.PRELOADED_DATASETS;
+      const btns = document.querySelectorAll(".housing-type-btn");
+      if (!pre || !btns.length) return;
+      const allIds = pre.rentalDatasets.map((d) => d.id);
+      const selectedArr = Array.from(selectedPreloadedIds);
+      const exactMatch = (targetIds) =>
+        targetIds.length > 0 &&
+        targetIds.length === selectedArr.length &&
+        targetIds.every((id) => selectedPreloadedIds.has(id));
+
+      btns.forEach((btn) => {
+        const hType = btn.getAttribute("data-housing-type");
+        const expected =
+          hType === "all"
+            ? allIds
+            : allIds.filter((id) => id.includes(`_${hType}_`));
+        btn.classList.toggle("selected", exactMatch(expected));
       });
     }
 
@@ -1872,22 +1909,20 @@
         }
 
         const hasValid = validTotal > 0;
-        if (hasValid) {
-          benchmark = {
-            jeonseDeposit: weightedMedian(jDepPairs) || benchmark.jeonseDeposit,
-            jeonseSqm: weightedMedian(jSqmPairs) || benchmark.jeonseSqm,
-            jeonseCount: jCount,
-            bajeonseDeposit: weightedMedian(bDepPairs) || benchmark.bajeonseDeposit,
-            bajeonseMonthly: weightedMedian(bMonPairs) || benchmark.bajeonseMonthly,
-            bajeonseSqm: weightedMedian(bSqmPairs) || benchmark.bajeonseSqm,
-            bajeonseCount: bCount,
-            wolseDeposit: weightedMedian(wDepPairs) || benchmark.wolseDeposit,
-            wolseMonthly: weightedMedian(wMonPairs) || benchmark.wolseMonthly,
-            wolseSqm: weightedMedian(wSqmPairs) || benchmark.wolseSqm,
-            wolseCount: wCount,
-            totalValidCount: validTotal
-          };
-        }
+        benchmark = {
+          jeonseDeposit: jCount > 0 ? weightedMedian(jDepPairs) : 0,
+          jeonseSqm: jCount > 0 ? weightedMedian(jSqmPairs) : 0,
+          jeonseCount: jCount,
+          bajeonseDeposit: bCount > 0 ? weightedMedian(bDepPairs) : 0,
+          bajeonseMonthly: bCount > 0 ? weightedMedian(bMonPairs) : 0,
+          bajeonseSqm: bCount > 0 ? weightedMedian(bSqmPairs) : 0,
+          bajeonseCount: bCount,
+          wolseDeposit: wCount > 0 ? weightedMedian(wDepPairs) : 0,
+          wolseMonthly: wCount > 0 ? weightedMedian(wMonPairs) : 0,
+          wolseSqm: wCount > 0 ? weightedMedian(wSqmPairs) : 0,
+          wolseCount: wCount,
+          totalValidCount: validTotal
+        };
 
         const namesLabel = activeDatasets.map((d) => d.label).join(", ");
         const filterDesc = activeRegionQuery
@@ -1900,18 +1935,20 @@
           statusEl.textContent = `${filterDesc} → 유효 계약 ${validTotal.toLocaleString()}건 (전세 ${jCount.toLocaleString()} · 반전세 ${bCount.toLocaleString()} · 월세 ${wCount.toLocaleString()})`;
         } else {
           statusEl.style.color = "var(--danger)";
-          statusEl.textContent = `${filterDesc} → 일치하는 유효 계약이 없어 이전 기준값을 유지합니다.`;
+          statusEl.textContent = `${filterDesc} → 일치하는 유효 계약이 없습니다 (0건).`;
         }
 
         document.getElementById("datasetSummaryText").textContent =
-          `원자료: ${namesLabel}${extraUploadedRecords.length ? ` + 추가 업로드(${extraUploadedRecords.length}건)` : ""} | ${filterDesc} | 필터: 전용 40㎡(약 12.1평) 이하 · 신규 계약`;
+          `원자료: ${namesLabel}${extraUploadedRecords.length ? ` + 추가 업로드(${extraUploadedRecords.length}건)` : ""} | ${filterDesc} | 필터: 전용/계약 40㎡(약 12.1평) 이하 · 신규 계약`;
 
         document.getElementById("rawCount").textContent = `${rawTotal.toLocaleString()}건`;
         document.getElementById("validCount").textContent = `${validTotal.toLocaleString()}건`;
-        document.getElementById("medJeonse").textContent =
-          `${benchmark.jeonseDeposit.toLocaleString()}만 (약 ${toPyeong(benchmark.jeonseSqm)}평)`;
-        document.getElementById("medWolse").textContent =
-          `${benchmark.wolseMonthly}만 / 보증금 ${benchmark.wolseDeposit.toLocaleString()}만 (약 ${toPyeong(benchmark.wolseSqm)}평)`;
+        document.getElementById("medJeonse").textContent = benchmark.jeonseCount > 0
+          ? `${benchmark.jeonseDeposit.toLocaleString()}만 (약 ${toPyeong(benchmark.jeonseSqm)}평)`
+          : "표본 없음 (0건)";
+        document.getElementById("medWolse").textContent = benchmark.wolseCount > 0
+          ? `${benchmark.wolseMonthly}만 / 보증금 ${benchmark.wolseDeposit.toLocaleString()}만 (약 ${toPyeong(benchmark.wolseSqm)}평)`
+          : "표본 없음 (0건)";
 
         const tbody = document.getElementById("sampleTableBody");
         const rowsToShow = samples.slice(0, 10);
@@ -1954,22 +1991,20 @@
       const wolseRows = valid.filter((r) => r.kind === "월세");
 
       const hasValid = valid.length > 0;
-      if (hasValid) {
-        benchmark = {
-          jeonseDeposit: median(jeonseRows.map((r) => r.deposit)) || benchmark.jeonseDeposit,
-          jeonseSqm: medianFloat(jeonseRows.map((r) => r.areaSqm)) || benchmark.jeonseSqm,
-          jeonseCount: jeonseRows.length,
-          bajeonseDeposit: median(bajeonseRows.map((r) => r.deposit)) || benchmark.bajeonseDeposit,
-          bajeonseMonthly: median(bajeonseRows.map((r) => r.monthly)) || benchmark.bajeonseMonthly,
-          bajeonseSqm: medianFloat(bajeonseRows.map((r) => r.areaSqm)) || benchmark.bajeonseSqm,
-          bajeonseCount: bajeonseRows.length,
-          wolseDeposit: median(wolseRows.map((r) => r.deposit)) || benchmark.wolseDeposit,
-          wolseMonthly: median(wolseRows.map((r) => r.monthly)) || benchmark.wolseMonthly,
-          wolseSqm: medianFloat(wolseRows.map((r) => r.areaSqm)) || benchmark.wolseSqm,
-          wolseCount: wolseRows.length,
-          totalValidCount: valid.length
-        };
-      }
+      benchmark = {
+        jeonseDeposit: jeonseRows.length > 0 ? median(jeonseRows.map((r) => r.deposit)) : 0,
+        jeonseSqm: jeonseRows.length > 0 ? medianFloat(jeonseRows.map((r) => r.areaSqm)) : 0,
+        jeonseCount: jeonseRows.length,
+        bajeonseDeposit: bajeonseRows.length > 0 ? median(bajeonseRows.map((r) => r.deposit)) : 0,
+        bajeonseMonthly: bajeonseRows.length > 0 ? median(bajeonseRows.map((r) => r.monthly)) : 0,
+        bajeonseSqm: bajeonseRows.length > 0 ? medianFloat(bajeonseRows.map((r) => r.areaSqm)) : 0,
+        bajeonseCount: bajeonseRows.length,
+        wolseDeposit: wolseRows.length > 0 ? median(wolseRows.map((r) => r.deposit)) : 0,
+        wolseMonthly: wolseRows.length > 0 ? median(wolseRows.map((r) => r.monthly)) : 0,
+        wolseSqm: wolseRows.length > 0 ? medianFloat(wolseRows.map((r) => r.areaSqm)) : 0,
+        wolseCount: wolseRows.length,
+        totalValidCount: valid.length
+      };
 
       const filterDesc = activeRegionQuery
         ? `"${activeRegionQuery}" 검색 (일치 ${regionMatched.length}건)`
@@ -1981,18 +2016,20 @@
         statusEl.textContent = `${filterDesc} → 유효 계약 ${valid.length}건 (전세 ${jeonseRows.length} · 반전세 ${bajeonseRows.length} · 월세 ${wolseRows.length})`;
       } else {
         statusEl.style.color = "var(--danger)";
-        statusEl.textContent = `${filterDesc} → 일치하는 유효 계약이 없어 이전 기준값을 유지합니다.`;
+        statusEl.textContent = `${filterDesc} → 일치하는 유효 계약이 없습니다 (0건).`;
       }
 
       document.getElementById("datasetSummaryText").textContent =
-        `원자료: ${currentSourceLabel} | ${filterDesc} | 필터: 전용 40㎡(약 12.1평) 이하 · 신규 계약 · 유효 금액`;
+        `원자료: ${currentSourceLabel} | ${filterDesc} | 필터: 전용/계약 40㎡(약 12.1평) 이하 · 신규 계약 · 유효 금액`;
 
       document.getElementById("rawCount").textContent = `${currentRawRecords.length.toLocaleString()}건`;
       document.getElementById("validCount").textContent = `${valid.length.toLocaleString()}건`;
-      document.getElementById("medJeonse").textContent =
-        `${benchmark.jeonseDeposit.toLocaleString()}만 (약 ${toPyeong(benchmark.jeonseSqm)}평)`;
-      document.getElementById("medWolse").textContent =
-        `${benchmark.wolseMonthly}만 / 보증금 ${benchmark.wolseDeposit.toLocaleString()}만 (약 ${toPyeong(benchmark.wolseSqm)}평)`;
+      document.getElementById("medJeonse").textContent = benchmark.jeonseCount > 0
+        ? `${benchmark.jeonseDeposit.toLocaleString()}만 (약 ${toPyeong(benchmark.jeonseSqm)}평)`
+        : "표본 없음 (0건)";
+      document.getElementById("medWolse").textContent = benchmark.wolseCount > 0
+        ? `${benchmark.wolseMonthly}만 / 보증금 ${benchmark.wolseDeposit.toLocaleString()}만 (약 ${toPyeong(benchmark.wolseSqm)}평)`
+        : "표본 없음 (0건)";
 
       const tbody = document.getElementById("sampleTableBody");
       const rowsToShow = valid.length ? valid.slice(0, 10) : regionMatched.slice(0, 10);
@@ -2489,22 +2526,21 @@
         selectedLoan.eligible
       );
 
-      // 데이터 내 전세 비중이 낮거나(28% 미만) 전세 유효 표본이 적은 경우 경고 활성화
-      const jeonseSharePct =
-        benchmark.totalValidCount > 0 ? (benchmark.jeonseCount / benchmark.totalValidCount) * 100 : 0;
-      const autoJeonseScarce =
-        benchmark.jeonseCount <= 4 || jeonseSharePct < 28;
-      const showJeonseScarcityWarn = autoJeonseScarce;
+      // 실제로 전세 유효 표본이 1~10건 이하일 때만 매물 희소성 경고 활성화 (0건은 선택불가 별도 표시)
+      const showJeonseScarcityWarn = benchmark.jeonseCount > 0 && benchmark.jeonseCount <= 10;
 
       const options = [
-        { key: "jeonse", title: "전세 (대출 활용)", sqm: benchmark.jeonseSqm, ...jeonse },
-        { key: "bajeonse", title: "반전세 (보증금+월세)", sqm: benchmark.bajeonseSqm, ...bajeonse },
-        { key: "wolse", title: "월세 (소액 보증금)", sqm: benchmark.wolseSqm, ...wolse }
+        { key: "jeonse", title: "전세 (대출 활용)", sqm: benchmark.jeonseSqm, count: benchmark.jeonseCount, ...jeonse },
+        { key: "bajeonse", title: "반전세 (보증금+월세)", sqm: benchmark.bajeonseSqm, count: benchmark.bajeonseCount, ...bajeonse },
+        { key: "wolse", title: "월세 (소액 보증금)", sqm: benchmark.wolseSqm, count: benchmark.wolseCount, ...wolse }
       ];
 
-      const feasible = options.filter((o) => o.shortfall === 0);
-      const pool = feasible.length ? feasible : options;
-      const best = pool.reduce((min, cur) => (cur.totalCost < min.totalCost ? cur : min), pool[0]);
+      const availableOptions = options.filter((o) => o.count > 0);
+      const feasible = availableOptions.filter((o) => o.shortfall === 0);
+      const pool = feasible.length ? feasible : availableOptions;
+      const best = pool.length
+        ? pool.reduce((min, cur) => (cur.totalCost < min.totalCost ? cur : min), pool[0])
+        : null;
 
       const rirBadge = (rir) => {
         if (rir <= 25) return `<span class="rir-pill rir-ok">RIR ${rir.toFixed(1)}% (안정권)</span>`;
@@ -2565,22 +2601,42 @@
       const cardsContainer = document.getElementById("optionCards");
       cardsContainer.innerHTML = options
         .map((o) => {
+          const isUnavailable = o.count === 0;
           const rir = (o.totalCost / income) * 100;
-          const isBest = o.key === best.key;
+          const isBest = !isUnavailable && best && o.key === best.key;
           const cardPlatformHtml = `
             <div class="platform-links">
               ${buildPlatformLinksHtml(activeRegionQuery, o.key)}
             </div>`;
+          const noStockHtml = isUnavailable
+            ? `<div class="no-stock-warn">매물이 없어서 선택불가</div>`
+            : "";
           const jeonseWarnHtml =
-            o.key === "jeonse" && showJeonseScarcityWarn
-              ? `<div class="warn-box">이 선택은 매물이 거의 없어서 선택에 제한이 걸릴 수 있다</div>`
+            !isUnavailable && o.key === "jeonse" && showJeonseScarcityWarn
+              ? `<div class="warn-box">이 선택은 매물이 거의 없어서 선택에 제한이 걸릴 수 있다 (표본 ${o.count}건)</div>`
               : "";
+
+          if (isUnavailable) {
+            return `
+              <div class="opt-card" style="opacity:0.86;">
+                <div style="height:22px;"></div>
+                <div class="opt-title">${o.title}</div>
+                <div class="size-sub">해당 지역·유형 실거래 표본: 0건 (비교 제외)</div>
+                <div class="big-cost" style="color:var(--ink-muted);">표본 없음</div>
+                <span class="rir-pill" style="background:var(--bg-subtle); color:var(--ink-muted);">RIR 산출 불가</span>
+                <div class="kv-list">
+                  <div class="kv-row"><span>실거래 건수</span><strong>0건</strong></div>
+                </div>
+                ${cardPlatformHtml}
+                ${noStockHtml}
+              </div>`;
+          }
 
           return `
             <div class="opt-card ${isBest ? "best" : ""}">
               ${isBest ? `<div class="rec-tag">현재 조건 최적 선택</div>` : `<div style="height:22px;"></div>`}
               <div class="opt-title">${o.title}</div>
-              <div class="size-sub">대표 크기: 약 ${toPyeong(o.sqm)}평 (${o.sqm}㎡) · 적용 상품: ${selectedLoan.name}</div>
+              <div class="size-sub">대표 크기: 약 ${toPyeong(o.sqm)}평 (${o.sqm}㎡) · 표본 ${o.count.toLocaleString()}건 · ${selectedLoan.name}</div>
               <div class="big-cost">월 ${o.totalCost.toLocaleString()}만 원</div>
               ${rirBadge(rir)}
               <div class="kv-list">
@@ -2609,11 +2665,19 @@
       const gap = Math.abs(jeonse.totalCost - wolse.totalCost);
       const cheaper = jeonse.totalCost <= wolse.totalCost ? "전세" : "월세";
       const scarcityNote = showJeonseScarcityWarn
-        ? ` 단, 해당 조건은 전세 거래·매물 비중이 낮아 실제 전세 계약 선택에 제한이 걸릴 수 있으므로 <strong>반전세(월 ${bajeonse.totalCost.toLocaleString()}만 원)</strong>와 <strong>월세(월 ${wolse.totalCost.toLocaleString()}만 원)</strong> 비교가 현실적 대안이 됩니다.`
+        ? ` 단, 해당 조건은 전세 표본이 ${benchmark.jeonseCount}건(10건 이하)으로 매우 적어 실제 전세 계약 선택에 제한이 걸릴 수 있습니다.`
         : "";
 
-      document.getElementById("findingBox").innerHTML =
-        `<strong>발표용 핵심 발견 (${scopeLabel} · ${selectedLoan.name} 적용):</strong> 전세(약 ${toPyeong(benchmark.jeonseSqm)}평)와 월세(약 ${toPyeong(benchmark.wolseSqm)}평)를 비교할 때, 월 소득 ${income.toLocaleString()}만 원·보유 현금 ${cash.toLocaleString()}만 원·적용 금리 ${selectedLoan.rate.toFixed(2)}% 기준 <strong>${best.title}</strong>의 월 실질 주거비가 <strong>${best.totalCost.toLocaleString()}만 원(RIR ${((best.totalCost / income) * 100).toFixed(1)}%)</strong>으로 가장 낮습니다. 전세(RIR ${jeonseRir}%)와 월세(RIR ${wolseRir}%)의 월 실질 주거비 차이는 <strong>${gap.toLocaleString()}만 원</strong>(${cheaper} 유리)입니다.${scarcityNote}`;
+      if (!best) {
+        document.getElementById("findingBox").innerHTML =
+          `<strong>발표용 핵심 발견 (${scopeLabel}):</strong> 선택한 지역·주택유형 조건에 해당하는 유효 실거래 표본이 없어 비교 결과를 산출할 수 없습니다. 다른 지역이나 주택유형을 선택해 주세요.`;
+      } else if (benchmark.jeonseCount === 0 || benchmark.wolseCount === 0) {
+        document.getElementById("findingBox").innerHTML =
+          `<strong>발표용 핵심 발견 (${scopeLabel} · ${selectedLoan.name} 적용):</strong> 실거래 표본이 존재하는 선택지 중 월 소득 ${income.toLocaleString()}만 원·보유 현금 ${cash.toLocaleString()}만 원·적용 금리 ${selectedLoan.rate.toFixed(2)}% 기준 <strong>${best.title}</strong>의 월 실질 주거비가 <strong>${best.totalCost.toLocaleString()}만 원(RIR ${((best.totalCost / income) * 100).toFixed(1)}%)</strong>으로 가장 낮습니다. (표본 0건인 유형은 매물 없음으로 비교에서 제외됨)`;
+      } else {
+        document.getElementById("findingBox").innerHTML =
+          `<strong>발표용 핵심 발견 (${scopeLabel} · ${selectedLoan.name} 적용):</strong> 전세(약 ${toPyeong(benchmark.jeonseSqm)}평)와 월세(약 ${toPyeong(benchmark.wolseSqm)}평)를 비교할 때, 월 소득 ${income.toLocaleString()}만 원·보유 현금 ${cash.toLocaleString()}만 원·적용 금리 ${selectedLoan.rate.toFixed(2)}% 기준 <strong>${best.title}</strong>의 월 실질 주거비가 <strong>${best.totalCost.toLocaleString()}만 원(RIR ${((best.totalCost / income) * 100).toFixed(1)}%)</strong>으로 가장 낮습니다. 전세(RIR ${jeonseRir}%)와 월세(RIR ${wolseRir}%)의 월 실질 주거비 차이는 <strong>${gap.toLocaleString()}만 원</strong>(${cheaper} 유리)입니다.${scarcityNote}`;
+      }
 
       updateSubmissionLog(income, annualIncome, cash, mgmtFee, ageLabelText, selectedLoan, options, best, showJeonseScarcityWarn);
 
@@ -2659,12 +2723,16 @@
       ];
 
       options.forEach((o) => {
+        if (o.count === 0) {
+          lines.push(`  ▶ ${o.title}: 실거래 표본 0건 (매물이 없어서 선택불가 · 비교 제외)`);
+          return;
+        }
         const rir = ((o.totalCost / income) * 100).toFixed(1);
         const pyeong = Math.max(1, Number(toPyeong(o.sqm)));
         const costPerPyeong = (o.totalCost / pyeong).toFixed(1);
         const equity = Math.max(0, o.deposit - o.actualLoan);
         lines.push(
-          `  ▶ ${o.title} [대표면적 ${o.sqm}㎡ / 약 ${toPyeong(o.sqm)}평]`,
+          `  ▶ ${o.title} [대표면적 ${o.sqm}㎡ / 약 ${toPyeong(o.sqm)}평 · 표본 ${o.count.toLocaleString()}건]`,
           `     - 기준 보증금: ${o.deposit.toLocaleString()}만 | 상품한도: ${o.maxLoan.toLocaleString()}만 | 실제대출: ${o.actualLoan.toLocaleString()}만` +
             (o.shortfall > 0 ? ` (한도 초과 부족분 ${o.shortfall.toLocaleString()}만)` : ""),
           `     - 월 대출이자 = ${o.actualLoan.toLocaleString()} × (${selectedLoan.rate.toFixed(2)}% ÷ 12) ≈ ${o.loanInterest.toLocaleString()}만`,
@@ -2676,8 +2744,10 @@
       lines.push(
         "",
         "[3. 최종 판정 요약]",
-        `  - 최적 선택: ${best.title} (월 ${best.totalCost.toLocaleString()}만 원, RIR ${((best.totalCost / income) * 100).toFixed(1)}%)`,
-        `  - 전세 매물 희소성 경고: ${scarceWarn ? "활성화(전세 표본 비중 28% 미만 또는 표본 4건 이하)" : "미발생"}`
+        best
+          ? `  - 최적 선택: ${best.title} (월 ${best.totalCost.toLocaleString()}만 원, RIR ${((best.totalCost / income) * 100).toFixed(1)}%)`
+          : `  - 최적 선택: 유효 표본 없음 (비교 불가)`,
+        `  - 전세 매물 희소성 경고: ${scarceWarn ? `활성화(전세 표본 ${benchmark.jeonseCount}건 · 10건 이하)` : "미발생"}`
       );
 
       logEl.value = lines.join("\n");
