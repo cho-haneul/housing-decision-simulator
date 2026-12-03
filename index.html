@@ -887,6 +887,67 @@
         font-size: 11px !important;
       }
     }
+
+    .install-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 24, 27, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+
+    .install-modal-backdrop.open {
+      display: flex;
+    }
+
+    .install-modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-top: 4px solid var(--violet);
+      border-radius: 6px;
+      padding: 18px;
+      color: var(--ink-primary);
+    }
+
+    .install-modal h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .install-modal-body {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.55;
+      margin-bottom: 14px;
+    }
+
+    .install-modal-body ol {
+      margin: 8px 0 0;
+      padding-left: 18px;
+    }
+
+    .install-modal-body li {
+      margin-bottom: 5px;
+    }
+
+    .install-modal-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .install-modal-actions button {
+      flex: 1;
+    }
   </style>
 </head>
 <body>
@@ -2637,23 +2698,78 @@
         deferredInstallPrompt = e;
       });
 
-      const installBtn = document.getElementById("btnInstallApp");
-      if (installBtn) {
-        installBtn.addEventListener("click", async () => {
-          if (deferredInstallPrompt) {
-            deferredInstallPrompt.prompt();
-            await deferredInstallPrompt.userChoice;
-            deferredInstallPrompt = null;
-            return;
-          }
+      const modalEl = document.getElementById("installGuideModal");
+      const modalBodyEl = document.getElementById("installGuideBody");
+      const copyUrlBtn = document.getElementById("copyAppUrlBtn");
+      const offlineDlBtn = document.getElementById("offlineHtmlDlBtn");
+      const closeModalBtn = document.getElementById("closeInstallModalBtn");
 
-          const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-          if (isIos) {
-            alert("iPhone/iPad에서는 Safari 하단 공유 버튼(□↑)을 누른 뒤 '홈 화면에 추가'를 선택하면 앱으로 설치됩니다.");
-            return;
-          }
+      const closeInstallModal = () => {
+        if (modalEl) modalEl.classList.remove("open");
+      };
 
-          // Chrome/Edge 등 설치 프롬프트 미준비 시 오프라인 실행용 단일 HTML 앱 파일 즉시 다운로드
+      const openInstallModal = () => {
+        if (!modalEl || !modalBodyEl) return;
+        const ua = navigator.userAgent || "";
+        const isInApp = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line/i.test(ua);
+        const isIos = /iPhone|iPad|iPod/i.test(ua);
+        const isAndroid = /Android/i.test(ua);
+        const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+
+        if (isStandalone) {
+          modalBodyEl.innerHTML = `<p style="margin:0;">이미 <strong>앱 모드</strong>로 설치되어 실행 중입니다.</p>`;
+        } else if (isInApp) {
+          modalBodyEl.innerHTML = `
+            <p style="margin:0 0 6px;">현재 <strong>카카오톡·네이버 등 인앱 브라우저</strong>에서는 앱 설치 팝업이 차단됩니다.</p>
+            <ol>
+              <li>아래 <strong>주소 복사</strong> 버튼을 누르거나 우측 메뉴(⋮)에서 <strong>'다른 브라우저로 열기'</strong>를 선택하세요.</li>
+              <li><strong>Chrome(안드로이드)</strong> 또는 <strong>Safari(아이폰)</strong>에서 연 뒤 <strong>⬇ 앱 다운</strong>을 누르면 바로 설치됩니다.</li>
+            </ol>`;
+        } else if (isIos) {
+          modalBodyEl.innerHTML = `
+            <p style="margin:0 0 6px;"><strong>iPhone / iPad (Safari)</strong>에서는 아래 순서로 홈 화면에 앱을 설치할 수 있습니다.</p>
+            <ol>
+              <li>화면 하단 가운데의 <strong>공유 버튼(□↑)</strong>을 누르세요.</li>
+              <li>메뉴를 내려 <strong>'홈 화면에 추가'</strong>를 선택하세요.</li>
+              <li>오른쪽 위 <strong>'추가'</strong>를 누르면 바탕화면에 앱 아이콘이 생성됩니다.</li>
+            </ol>`;
+        } else if (isAndroid) {
+          modalBodyEl.innerHTML = `
+            <p style="margin:0 0 6px;"><strong>안드로이드</strong>에서 자동 설치 팝업이 뜨지 않을 때는 아래 순서로 설치할 수 있습니다.</p>
+            <ol>
+              <li>브라우저 우측 상단 또는 하단 <strong>메뉴(⋮ 또는 ≡)</strong>를 누르세요.</li>
+              <li><strong>'앱 설치'</strong> 또는 <strong>'홈 화면에 추가'</strong>를 누르면 앱으로 바로 설치됩니다.</li>
+            </ol>`;
+        } else {
+          modalBodyEl.innerHTML = `
+            <p style="margin:0 0 6px;">브라우저 주소창 우측의 <strong>앱 설치(⊕) 아이콘</strong>을 누르거나, 아래 버튼으로 오프라인 실행용 앱 파일(.html)을 내려받을 수 있습니다.</p>`;
+        }
+
+        modalEl.classList.add("open");
+      };
+
+      if (closeModalBtn) closeModalBtn.addEventListener("click", closeInstallModal);
+      if (modalEl) {
+        modalEl.addEventListener("click", (e) => {
+          if (e.target === modalEl) closeInstallModal();
+        });
+      }
+
+      if (copyUrlBtn) {
+        copyUrlBtn.addEventListener("click", async () => {
+          const shareUrl = window.location.href;
+          try {
+            await navigator.clipboard.writeText(shareUrl);
+            copyUrlBtn.textContent = "주소 복사됨!";
+            setTimeout(() => (copyUrlBtn.textContent = "주소 복사"), 1500);
+          } catch {
+            prompt("아래 주소를 복사해 Chrome/Safari에서 열어주세요:", shareUrl);
+          }
+        });
+      }
+
+      if (offlineDlBtn) {
+        offlineDlBtn.addEventListener("click", () => {
           const rawHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
           const inlineData = window.PRELOADED_DATASETS
             ? `<script>window.PRELOADED_DATASETS = ${JSON.stringify(window.PRELOADED_DATASETS)};<\/script>`
@@ -2664,11 +2780,46 @@
           const a = document.createElement("a");
           a.href = url;
           a.download = "housing_simulator_app.html";
+          document.body.appendChild(a);
           a.click();
-          URL.revokeObjectURL(url);
+          setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+          }, 1000);
+        });
+      }
+
+      const installBtn = document.getElementById("btnInstallApp");
+      if (installBtn) {
+        installBtn.addEventListener("click", async () => {
+          if (deferredInstallPrompt) {
+            try {
+              deferredInstallPrompt.prompt();
+              await deferredInstallPrompt.userChoice;
+              deferredInstallPrompt = null;
+              return;
+            } catch {
+              // 프롬프트 실패 시 설치 안내 모달 표시
+            }
+          }
+          openInstallModal();
         });
       }
     });
   </script>
+
+  <div id="installGuideModal" class="install-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="installGuideTitle">
+    <div class="install-modal">
+      <h3 id="installGuideTitle">
+        <span>앱 설치 / 다운로드 안내</span>
+        <button id="closeInstallModalBtn" class="chip-btn" type="button">닫기</button>
+      </h3>
+      <div id="installGuideBody" class="install-modal-body"></div>
+      <div class="install-modal-actions">
+        <button id="copyAppUrlBtn" class="btn-secondary" type="button">주소 복사</button>
+        <button id="offlineHtmlDlBtn" class="btn-primary" type="button">오프라인 앱(.html) 저장</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
