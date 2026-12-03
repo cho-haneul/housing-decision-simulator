@@ -2026,8 +2026,7 @@
       const buildPlatformLinksHtml = (regionQuery, kindKey) => {
         const cleanQuery = (regionQuery || "").trim();
         const coords = resolveRegionCoords(cleanQuery);
-        const bCode = NAVER_TRADE_CODES[kindKey] || "B1:B2";
-        const naverUrl = `https://new.land.naver.com/houses?ms=${coords.lat},${coords.lng},${coords.zoom}&a=APT:OPST:VL:DDDGG:JWJT:OR&b=${bCode}`;
+        const naverUrl = `https://fin.land.naver.com/map?lat=${coords.lat}&lng=${coords.lng}&z=${coords.zoom}`;
         const zigbangUrl = `https://www.zigbang.com/home/oneroom/map?search_keyword=${encodeURIComponent(coords.shortName)}`;
         const areaTag = cleanQuery ? `${coords.shortName} ` : "";
         const kindTag = kindKey ? `${KIND_LABELS[kindKey] || ""} ` : "";
